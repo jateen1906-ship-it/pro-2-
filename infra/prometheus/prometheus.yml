@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 10s
+scrape_configs:
+  - job_name: qz-api
+    dns_sd_configs:
+      - names: [api]
+        type: A
+        port: 8000

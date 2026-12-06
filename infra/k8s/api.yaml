@@ -1,0 +1,93 @@
+# Production sketch for Kubernetes. Postgres, Redis and Kafka are expected as managed services
+# (RDS/Cloud SQL, ElastiCache/Memorystore, MSK/Confluent) and referenced through the qz-secrets Secret.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: qz-config }
+data:
+  QZ_ENV: prod
+  QZ_SITE_URL: https://queuezero.example
+  QZ_CORS_ORIGINS: '["https://queuezero.example"]'
+  QZ_TRUSTED_PROXIES: "2"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: qz-api, labels: { app: qz-api } }
+spec:
+  replicas: 3
+  strategy: { rollingUpdate: { maxSurge: 25%, maxUnavailable: 0 } }
+  selector: { matchLabels: { app: qz-api } }
+  template:
+    metadata:
+      labels: { app: qz-api }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8000", prometheus.io/path: /metrics }
+    spec:
+      topologySpreadConstraints:
+        - { maxSkew: 1, topologyKey: topology.kubernetes.io/zone, whenUnsatisfiable: ScheduleAnyway, labelSelector: { matchLabels: { app: qz-api } } }
+      securityContext: { runAsNonRoot: true, runAsUser: 10001, seccompProfile: { type: RuntimeDefault } }
+      containers:
+        - name: api
+          image: ghcr.io/jateen1906-ship-it/queue-zero-api:latest
+          ports: [{ containerPort: 8000, name: http }]
+          envFrom: [{ configMapRef: { name: qz-config } }, { secretRef: { name: qz-secrets } }]
+          env: [{ name: QZ_INSTANCE, valueFrom: { fieldRef: { fieldPath: metadata.name } } }]
+          resources: { requests: { cpu: 250m, memory: 256Mi }, limits: { cpu: "1", memory: 512Mi } }
+          readinessProbe: { httpGet: { path: /readyz, port: http }, periodSeconds: 5, failureThreshold: 2 }
+          livenessProbe: { httpGet: { path: /healthz, port: http }, periodSeconds: 10, failureThreshold: 3 }
+          lifecycle: { preStop: { exec: { command: ["sleep", "5"] } } }
+          securityContext: { allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: [ALL] } }
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: qz-api }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: qz-api }
+  minReplicas: 3
+  maxReplicas: 40
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 60 } }
+  behavior:
+    scaleUp: { stabilizationWindowSeconds: 0, policies: [{ type: Percent, value: 100, periodSeconds: 30 }] }
+    scaleDown: { stabilizationWindowSeconds: 300 }
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: { name: qz-api }
+spec: { minAvailable: 2, selector: { matchLabels: { app: qz-api } } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: qz-api }
+spec: { selector: { app: qz-api }, ports: [{ port: 80, targetPort: http, name: http }] }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: qz-worker }
+spec:
+  replicas: 2  # ≤ Kafka partitions (6); consumer group balances them
+  selector: { matchLabels: { app: qz-worker } }
+  template:
+    metadata: { labels: { app: qz-worker } }
+    spec:
+      securityContext: { runAsNonRoot: true, runAsUser: 10001 }
+      containers:
+        - name: worker
+          image: ghcr.io/jateen1906-ship-it/queue-zero-api:latest
+          command: ["python", "-m", "app.worker"]
+          envFrom: [{ configMapRef: { name: qz-config } }, { secretRef: { name: qz-secrets } }]
+          env: [{ name: QZ_INSTANCE, valueFrom: { fieldRef: { fieldPath: metadata.name } } }]
+          resources: { requests: { cpu: 100m, memory: 192Mi }, limits: { cpu: 500m, memory: 384Mi } }
+---
+apiVersion: batch/v1
+kind: Job
+metadata: { name: qz-migrate, annotations: { argocd.argoproj.io/hook: PreSync } }
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: ghcr.io/jateen1906-ship-it/queue-zero-api:latest
+          command: ["alembic", "upgrade", "head"]
+          envFrom: [{ configMapRef: { name: qz-config } }, { secretRef: { name: qz-secrets } }]

@@ -1,0 +1,228 @@
+{
+  "title": "QUEUE ZERO \u2014 API",
+  "uid": "qz-api",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Requests / s by route",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (route) (rate(qz_http_requests_total[1m]))",
+          "refId": "A",
+          "datasource": {
+            "uid": "prom"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "p99 latency",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        }
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum by (le, route) (rate(qz_http_request_seconds_bucket[5m])))",
+          "refId": "A",
+          "datasource": {
+            "uid": "prom"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Runs started / finished",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(qz_runs_started_total[5m]))*60",
+          "refId": "A",
+          "datasource": {
+            "uid": "prom"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "5xx ratio",
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(qz_http_requests_total{status=~\"5..\"}[5m])) / sum(rate(qz_http_requests_total[5m]))",
+          "refId": "A",
+          "datasource": {
+            "uid": "prom"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Anti-cheat flags",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (flag) (rate(qz_anticheat_flags_total[15m]))",
+          "refId": "A",
+          "datasource": {
+            "uid": "prom"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Events by transport (kafka vs redis fallback)",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (transport) (rate(qz_events_published_total[1m]))",
+          "refId": "A",
+          "datasource": {
+            "uid": "prom"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Rate limited",
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (bucket) (rate(qz_rate_limited_total[1m]))",
+          "refId": "A",
+          "datasource": {
+            "uid": "prom"
+          }
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Live websockets",
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "uid": "prom"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum(qz_ws_clients)",
+          "refId": "A",
+          "datasource": {
+            "uid": "prom"
+          }
+        }
+      ]
+    }
+  ]
+}

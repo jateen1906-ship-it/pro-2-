@@ -1,0 +1,42 @@
+# dependencies
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+
+# build output
+dist/
+dev-dist/
+build/
+*.egg-info/
+.coverage
+coverage/
+htmlcov/
+
+# tool caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.vite/
+.eslintcache
+*.tsbuildinfo
+
+# local env / secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# local databases / logs
+*.db
+*.sqlite3
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+dist-portal/

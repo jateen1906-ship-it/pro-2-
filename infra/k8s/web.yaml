@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: qz-web }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: qz-web } }
+  template:
+    metadata: { labels: { app: qz-web } }
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/jateen1906-ship-it/queue-zero-web:latest
+          ports: [{ containerPort: 80, name: http }]
+          resources: { requests: { cpu: 50m, memory: 64Mi }, limits: { cpu: 500m, memory: 128Mi } }
+          readinessProbe: { httpGet: { path: /, port: http } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: qz-web }
+spec: { selector: { app: qz-web }, ports: [{ port: 80, targetPort: http }] }
+---
+# Static assets are best served from a CDN in front of this Ingress (cache /assets and /bg for a year).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: qz
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/limit-rps: "20"
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls: [{ hosts: [queuezero.example], secretName: qz-tls }]
+  rules:
+    - host: queuezero.example
+      http:
+        paths:
+          - { path: /api, pathType: Prefix, backend: { service: { name: qz-api, port: { number: 80 } } } }
+          - { path: /s, pathType: Prefix, backend: { service: { name: qz-api, port: { number: 80 } } } }
+          - { path: /, pathType: Prefix, backend: { service: { name: qz-web, port: { number: 80 } } } }

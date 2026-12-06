@@ -1,0 +1,70 @@
+/*
+ * QUEUE ZERO design tokens — generated from the Figma variable collection
+ * "QUEUE ZERO — Game UI Design System & Screens" (modes: Night Shift, Breakdown).
+ * Alpha tints follow the Figma code syntax: color-mix(in srgb, var(--qz-…) N%, transparent).
+ */
+:root,
+[data-theme='night'] {
+  --qz-bg-base: #07090d;
+  --qz-bg-raised: #0e1219;
+  --qz-bg-overlay: #151c2b;
+  --qz-border-subtle: #1c2333;
+  --qz-border-strong: #2c3650;
+  --qz-text-primary: #e8ecf5;
+  --qz-text-secondary: #8d97af;
+  --qz-text-muted: #545e77;
+  --qz-accent-approve: #5cf2b5;
+  --qz-accent-delete: #ff5470;
+  --qz-accent-quarantine: #a78bfa;
+  --qz-accent-warning: #ffb547;
+  --qz-accent-info: #5cc8ff;
+
+  --qz-space-xs: 4px;
+  --qz-space-sm: 8px;
+  --qz-space-md: 12px;
+  --qz-space-lg: 16px;
+  --qz-space-xl: 24px;
+  --qz-space-2xl: 32px;
+  --qz-space-3xl: 48px;
+
+  --qz-radius-sm: 6px;
+  --qz-radius-md: 10px;
+  --qz-radius-lg: 14px;
+  --qz-radius-xl: 20px;
+  --qz-radius-pill: 999px;
+
+  --qz-font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --qz-font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'Cascadia Mono', 'Consolas', monospace;
+  --qz-font-display: 'Space Grotesk Variable', 'Space Grotesk', var(--qz-font-sans);
+
+  --qz-text-scale: 1;
+
+  --qz-panel: color-mix(in srgb, var(--qz-bg-raised) 84%, transparent);
+  --qz-panel-strong: color-mix(in srgb, var(--qz-bg-raised) 94%, transparent);
+  --qz-elevation-card: 0 1px 0 color-mix(in srgb, var(--qz-text-primary) 4%, transparent) inset, 0 18px 50px -20px rgb(0 0 0 / 0.75);
+  --qz-elevation-popover: 0 24px 80px -24px rgb(0 0 0 / 0.85), 0 0 0 1px var(--qz-border-strong);
+  --qz-glow-approve: 0 0 28px -6px color-mix(in srgb, var(--qz-accent-approve) 55%, transparent);
+  --qz-glow-delete: 0 0 28px -6px color-mix(in srgb, var(--qz-accent-delete) 55%, transparent);
+  --qz-glow-anomaly: 0 0 36px -4px color-mix(in srgb, var(--qz-accent-quarantine) 60%, transparent);
+
+  --qz-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --qz-ease-snap: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  color-scheme: dark;
+}
+
+[data-theme='breakdown'] {
+  --qz-bg-base: #0b0405;
+  --qz-bg-raised: #170709;
+  --qz-bg-overlay: #25090d;
+  --qz-border-subtle: #3a1015;
+  --qz-border-strong: #64161e;
+  --qz-text-primary: #ffecec;
+  --qz-text-secondary: #d08f95;
+  --qz-text-muted: #7d464c;
+  --qz-accent-approve: #a6ff5c;
+  --qz-accent-delete: #ff2a3d;
+  --qz-accent-quarantine: #e05cff;
+  --qz-accent-warning: #ff7a1a;
+  --qz-accent-info: #ff5c8a;
+}

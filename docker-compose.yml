@@ -1,0 +1,98 @@
+# Full local stack:  docker compose up --build   →  http://localhost:8080
+# Grafana: http://localhost:3000 (admin/admin) · Prometheus: http://localhost:9090
+name: queue-zero
+
+x-api-env: &api-env
+  QZ_ENV: ${QZ_ENV:-dev}
+  QZ_DATABASE_URL: postgresql+asyncpg://qz:qz@postgres:5432/qz
+  QZ_REDIS_URL: redis://redis:6379/0
+  QZ_KAFKA_BOOTSTRAP: kafka:9092
+  QZ_SECRET_KEY: ${QZ_SECRET_KEY:-change-me-in-production}
+  QZ_SITE_URL: ${QZ_SITE_URL:-http://localhost:8080}
+  QZ_CORS_ORIGINS: '["http://localhost:8080","http://localhost:5173"]'
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: qz, POSTGRES_PASSWORD: qz, POSTGRES_DB: qz }
+    command: ["postgres", "-c", "max_connections=300", "-c", "shared_buffers=256MB", "-c", "synchronous_commit=off"]
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U qz"], interval: 5s, retries: 20 }
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "512mb", "--maxmemory-policy", "volatile-lru"]
+    volumes: [redis:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 20 }
+
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_NUM_PARTITIONS: 6
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_LOG_RETENTION_HOURS: 72
+    volumes: [kafka:/var/lib/kafka/data]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 10s
+      retries: 20
+
+  migrate:
+    build: { context: ./backend }
+    image: queue-zero-api
+    environment: *api-env
+    command: ["alembic", "upgrade", "head"]
+    depends_on: { postgres: { condition: service_healthy } }
+    restart: "no"
+
+  api:
+    image: queue-zero-api
+    pull_policy: never
+    environment: *api-env
+    deploy: { replicas: 2, resources: { limits: { cpus: "1.0", memory: 512M } } }
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  worker:
+    image: queue-zero-api
+    pull_policy: never
+    healthcheck: { disable: true }
+    environment: { <<: *api-env, QZ_INSTANCE: worker-1 }
+    command: ["python", "-m", "app.worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  web:
+    build: { context: ., dockerfile: frontend/Dockerfile, args: { VITE_SITE_URL: "${QZ_SITE_URL:-http://localhost:8080}" } }
+    ports: ["8080:80"]
+    depends_on: [api]
+
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    volumes: ["./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    environment: { GF_AUTH_ANONYMOUS_ENABLED: "true", GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer }
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes: { pg: {}, redis: {}, kafka: {} }
