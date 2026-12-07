@@ -1,6 +1,6 @@
 /** Top bar, the big counter, stat tiles and the moderation log. */
 import { memo, useEffect, useRef } from 'react';
-import { TOTAL_POSTS } from '../game/balance';
+import { COMBO_WINDOW, TOTAL_POSTS } from '../game/balance';
 import { ACT_LABEL } from './labels';
 import { onFrame } from '../store/loop';
 import { shallowEqual, store, useGame, useSettings } from '../store/store';
@@ -78,6 +78,13 @@ export const Counter = memo(function Counter({ compact = false }: { compact?: bo
       </span>
       <div className="qz-counter__bar" aria-hidden="true">
         <div className="qz-counter__fill" ref={fillRef} style={{ transform: 'scaleX(0)' }} />
+        {phase.mode !== 'endless' && (
+          <div className="qz-counter__marks">
+            <i style={{ left: '5%' }} title="Phase 2 · 95,000" />
+            <i style={{ left: '70%' }} title="Phase 3 · 30,000" />
+            <i className="is-boss" style={{ left: '90%' }} title="Purge protocol · 10,000" />
+          </div>
+        )}
       </div>
       {!compact && (
         <div className="qz-counter__phase">
@@ -90,12 +97,28 @@ export const Counter = memo(function Counter({ compact = false }: { compact?: bo
   );
 });
 
-function Tile({ label, value, sub, tone, bad, bump }: { label: string; value: string; sub: string; tone?: string; bad?: boolean; bump?: boolean }) {
+interface TileProps {
+  label: string;
+  value: string;
+  sub: string;
+  tone?: string;
+  bad?: boolean;
+  bump?: boolean;
+  /** 0..1 fill of the thin meter under the value. */
+  meter?: number;
+}
+
+function Tile({ label, value, sub, tone, bad, bump, meter }: TileProps) {
   return (
     <div className={`qz-tile${bad ? ' is-bad' : ''}${bump ? ' is-bump' : ''}${tone ? ` tone-${tone}` : ''}`} data-glitch>
       <span className="qz-caps">{label}</span>
       <span className="qz-tile__value">{value}</span>
       <span className="qz-tile__sub">{sub}</span>
+      {meter !== undefined && (
+        <span className="qz-tile__meter" aria-hidden="true">
+          <i style={{ transform: `scaleX(${Math.max(0, Math.min(1, meter))})` }} />
+        </span>
+      )}
     </div>
   );
 }
@@ -108,6 +131,7 @@ export function StatTiles() {
       auto: Math.round(d.autoRate),
       mult: d.comboMult,
       streak: s.streak,
+      combo: Math.round((s.comboTimer / COMBO_WINDOW) * 50) / 50,
       funds: Math.floor(s.funds * 100) / 100,
       payAuto: Math.round(d.payAuto * d.autoRate * 100) / 100,
       acc: s.decisions > 0 ? Math.round((s.correct / s.decisions) * 1000) / 10 : 100,
@@ -122,12 +146,12 @@ export function StatTiles() {
     }),
     shallowEqual,
   );
-  const integrityTile = <Tile label="Integrity" value={`${v.integrity}%`} sub={`${v.caught} caught · ${v.escaped} escaped`} tone={v.integrity < 35 ? 'delete' : v.integrity < 65 ? 'warning' : undefined} bad={v.integrity < 50} />;
+  const integrityTile = <Tile label="Integrity" value={`${v.integrity}%`} sub={`${v.caught} caught · ${v.escaped} escaped`} tone={v.integrity < 35 ? 'delete' : v.integrity < 65 ? 'warning' : undefined} bad={v.integrity < 50} meter={v.integrity / 100} />;
   if (v.act === 4) {
     return (
       <div className="qz-tiles">
         <Tile label="Rate" value={`${rate(v.rate)}/s`} sub={`${v.healthy}/25 nodes healthy`} bad={v.healthy < 15} />
-        <Tile label="Firewall" value={v.down ? 'DOWN' : `${v.firewall}%`} sub={v.down ? 'posts are not clearing' : 'holding'} tone={v.down ? 'delete' : 'warning'} bad={v.down} />
+        <Tile label="Firewall" value={v.down ? 'DOWN' : `${v.firewall}%`} sub={v.down ? 'posts are not clearing' : 'holding'} tone={v.down ? 'delete' : 'warning'} bad={v.down} meter={v.firewall / 100} />
         <Tile label="Root keys" value={`${v.keys}/3`} sub={v.keys >= 3 ? 'plug can be pulled' : 'quarantine what speaks'} tone="quarantine" />
         {integrityTile}
       </div>
@@ -135,8 +159,8 @@ export function StatTiles() {
   }
   return (
     <div className="qz-tiles">
-      <Tile label="Rate" value={`${rate(v.rate)}/s`} sub={v.auto > 0 ? `${fmtInt(v.auto)}/s automated` : 'all manual'} />
-      <Tile label="Combo" value={`×${v.mult}`} sub={v.streak > 0 ? `${v.streak} streak` : 'no streak'} tone={v.mult >= 3 ? 'warning' : undefined} bump={v.mult > 1} />
+      <Tile label="Rate" value={`${rate(v.rate)}/s`} sub={v.auto > 0 ? `${fmtInt(v.auto)}/s automated` : 'all manual'} tone="info" />
+      <Tile label="Combo" value={`×${v.mult}`} sub={v.streak > 0 ? `${v.streak} streak` : 'no streak'} tone={v.mult >= 3 ? 'warning' : 'info'} bump={v.mult > 1} meter={v.combo} />
       <Tile label="Funds" value={money(v.funds)} sub={v.payAuto > 0 ? `+${money(v.payAuto)}/s` : 'per decision'} tone="approve" />
       {v.act >= 2 ? integrityTile : <Tile label="Accuracy" value={`${v.acc.toFixed(1)}%`} sub={v.mistakes > 0 ? `${v.mistakes} mistake${v.mistakes === 1 ? '' : 's'}` : 'flawless'} bad={v.acc < 90} />}
     </div>
@@ -150,6 +174,7 @@ export function LogBar() {
     <footer className="qz-logbar qz-panel" data-glitch>
       <span className="qz-caps">Log</span>
       <div className="qz-logbar__lines" role="log" aria-live="off">
+        {lines.length === 0 && <span className="qz-log qz-log--idle">SIEVE ready · awaiting first verdict_</span>}
         {[...lines].reverse().map((l) => (
           <span key={l.id} className={`qz-log tone-${l.tone}`}>
             <time>{logTime(l.clock)}</time>

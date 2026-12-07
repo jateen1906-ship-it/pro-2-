@@ -26,7 +26,14 @@ export function App() {
     booted.current = true;
     const bg = bgRef.current;
     const fx = fxRef.current;
-    if (bg && !background.attach(bg)) bg.classList.add('qz-bg-fallback');
+    if (bg && !background.attach(bg)) {
+      // No WebGL2: static CSS plates, resolved against the build's base path (portal builds are relative).
+      const base = import.meta.env.BASE_URL;
+      const plate = (name: string) => `image-set(url('${base}bg/${name}-1280.avif') type('image/avif'), url('${base}bg/${name}-1280.webp') type('image/webp'))`;
+      document.documentElement.style.setProperty('--qz-bg-night', plate('office-night'));
+      document.documentElement.style.setProperty('--qz-bg-breach', plate('office-breach'));
+      bg.classList.add('qz-bg-fallback');
+    }
     if (fx) particles.attach(fx);
     const onResize = () => {
       background.resize();
@@ -34,9 +41,10 @@ export function App() {
     };
     window.addEventListener('resize', onResize);
     bootstrap();
-    const stopLoop = startLoop();
-    const stopFx = startFxLoop();
-    const stopBg = onFrame((dt) => background.render(dt));
+    // The shell lives for the whole page lifetime (StrictMode re-runs effects, hence the guard), so no teardown.
+    startLoop();
+    startFxLoop();
+    onFrame((dt) => background.render(dt));
     background.preload('murmuration');
     portalLoaded();
     // Warm the lazy chunks once the title is idle.
@@ -45,10 +53,6 @@ export function App() {
       void import('./screens/Ending');
       void import('./screens/ShiftReport');
     });
-    // The shell lives for the whole page lifetime (and StrictMode re-runs effects), so no teardown.
-    void stopLoop;
-    void stopFx;
-    void stopBg;
   }, []);
 
   return (
@@ -65,6 +69,7 @@ export function App() {
         </Suspense>
       </div>
       <canvas className="qz-fx" ref={fxRef} aria-hidden="true" />
+      <div className="qz-crt" aria-hidden="true" />
       <SettingsModal />
       <Toast />
       <Fps />

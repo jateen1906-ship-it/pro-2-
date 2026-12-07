@@ -118,8 +118,10 @@ export function shareCardUrl(shareId: string): string | null {
   return API_BASE ? `${API_BASE}/share/${encodeURIComponent(shareId)}.png` : null;
 }
 
+/** Share pages (with og:image tags) are rendered by the API; on split deployments that is a different origin. */
 export function sharePageUrl(shareId: string): string {
-  return `${SITE_URL.replace(/\/$/, '')}/s/${encodeURIComponent(shareId)}`;
+  const apiOrigin = API_BASE && /^https?:\/\//.test(API_BASE) ? new URL(API_BASE).origin : null;
+  return `${(apiOrigin ?? SITE_URL).replace(/\/$/, '')}/s/${encodeURIComponent(shareId)}`;
 }
 
 /** Daily Shift number: shared by client and server (days since 2026-01-01 UTC, 1-based). */

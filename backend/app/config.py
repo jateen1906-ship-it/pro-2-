@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -46,6 +46,29 @@ class Settings(BaseSettings):
 
     live_broadcast_interval: float = 2.0
     moderated_base: int = 4_182_331_009
+
+    # Single-service hosts (no separate worker process): drain the event stream inside the API.
+    embedded_worker: bool = False
+
+    @field_validator("database_url")
+    @classmethod
+    def async_driver(cls, v: str) -> str:
+        """Managed Postgres hands out postgres:// URLs; SQLAlchemy async needs the asyncpg driver."""
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+asyncpg://" + v[len(prefix) :]
+        return v
+
+    @field_validator("kafka_bootstrap")
+    @classmethod
+    def empty_is_none(cls, v: str | None) -> str | None:
+        return v or None
+
+    @model_validator(mode="after")
+    def production_guards(self) -> "Settings":
+        if self.env == "prod" and self.secret_key.get_secret_value() in {"dev-insecure-change-me", "change-me", ""}:
+            raise ValueError("QZ_SECRET_KEY must be set to a strong random value in production")
+        return self
 
 
 @lru_cache

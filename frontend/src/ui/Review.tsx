@@ -1,7 +1,8 @@
 /** The Priority Review: one post at a time, three verdicts, stamp + exit animations. */
 import { useEffect, useRef, useState } from 'react';
 import type { Post, Verdict } from '../game/types';
-import { game, shallowEqual, store, useGame, useMeta, useSettings } from '../store/store';
+import { shallowEqual, store, useGame, useMeta, useSettings } from '../store/store';
+import { decide } from './actions';
 import { Kbd } from './Bits';
 import { PostCard } from './PostCard';
 
@@ -10,21 +11,6 @@ const STAMP: Record<Verdict, { label: string; tone: string }> = {
   delete: { label: 'DELETED', tone: 'delete' },
   quarantine: { label: 'QUARANTINED', tone: 'quarantine' },
 };
-
-export function decide(verdict: Verdict): void {
-  const g = game();
-  if (!g) return;
-  g.decide(verdict);
-  pressed(verdict);
-}
-
-/** Visual key-press feedback on the on-screen button (keyboard players see it too). */
-function pressed(verdict: Verdict): void {
-  for (const el of document.querySelectorAll<HTMLElement>(`.qz-act-${verdict}`)) {
-    el.classList.add('is-pressed');
-    setTimeout(() => el.classList.remove('is-pressed'), 110);
-  }
-}
 
 export function ActionBar({ mobile = false }: { mobile?: boolean }) {
   const { swap, canAct, act } = useGame((s) => ({ swap: s.swap.on, canAct: s.phase === 'playing' && !(s.memo && s.mode !== 'speedrun'), act: s.act }), shallowEqual);

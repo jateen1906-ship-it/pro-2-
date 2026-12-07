@@ -1,5 +1,7 @@
 """QUEUE ZERO API — application factory."""
 
+import asyncio
+import contextlib
 import logging
 import time
 import uuid
@@ -41,8 +43,20 @@ async def lifespan(app: FastAPI):
     configure_logging(s.log_level)
     await bus.start()
     stats.hub.start()
-    structlog.get_logger().info("api.started", instance=s.instance, env=s.env)
+    worker_stop = asyncio.Event()
+    worker_task: asyncio.Task | None = None
+    if s.embedded_worker:
+        from .worker import redis_loop  # local import: worker imports this module
+
+        await db.create_all()
+        worker_task = asyncio.create_task(redis_loop(worker_stop), name="embedded-worker")
+    structlog.get_logger().info("api.started", instance=s.instance, env=s.env, embedded_worker=s.embedded_worker)
     yield
+    worker_stop.set()
+    if worker_task:
+        worker_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await worker_task
     await stats.hub.stop()
     await bus.stop()
     await close_redis()
@@ -78,6 +92,8 @@ def create_app() -> FastAPI:
             status = response.status_code
             response.headers["x-request-id"] = rid
             response.headers["x-served-by"] = s.instance
+            response.headers.setdefault("x-content-type-options", "nosniff")
+            response.headers.setdefault("referrer-policy", "strict-origin-when-cross-origin")
             return response
         finally:
             route = request.scope.get("route")

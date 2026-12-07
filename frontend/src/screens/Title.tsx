@@ -91,26 +91,47 @@ export function Title() {
               {busy === 'story' ? 'Clocking in…' : 'Clock in'} <Kbd>↵</Kbd>
             </button>
           )}
-          <button className="qz-btn tone-info" disabled={busy !== null} onClick={() => go('daily')}>
-            Daily shift #{daily}
-          </button>
           <button className="qz-btn qz-btn--ghost" onClick={() => store.setUi({ settingsOpen: true })}>
             Settings
           </button>
         </div>
-        <div className="qz-title__modes">
-          <button className="qz-chip tone-warning" disabled={busy !== null} onClick={() => go('speedrun')}>
-            ⏱ Speedrun · weekly seed
+        <div className="qz-modes" role="group" aria-label="Game modes">
+          <button className="qz-mode tone-info" disabled={busy !== null} onClick={() => go('daily')}>
+            <b>Daily #{daily}</b>
+            <span>Same queue for everyone today. One shot at the board.</span>
+            <small>{busy === 'daily' ? 'connecting…' : 'resets 00:00 UTC'}</small>
           </button>
-          <button className="qz-chip tone-quarantine" disabled={busy !== null} onClick={() => go('endless')}>
-            ∞ Endless · how long can you hold
+          <button className="qz-mode tone-warning" disabled={busy !== null} onClick={() => go('speedrun')}>
+            <b>Speedrun</b>
+            <span>Weekly seed. Memos skip themselves. Clock never stops.</span>
+            <small>{meta?.best.speedrun ? `best ${formatDuration(meta.best.speedrun, 'short')}` : 'no time yet'}</small>
+          </button>
+          <button className="qz-mode tone-quarantine" disabled={busy !== null} onClick={() => go('endless')}>
+            <b>Endless</b>
+            <span>No 6 AM. Purge storms every 25k. Hold as long as you can.</span>
+            <small>{meta && meta.bestEndless > 0 ? `best ${fmtInt(meta.bestEndless)}` : 'no record yet'}</small>
           </button>
         </div>
         <div className="qz-title__meta">
           {meta && meta.runs > 0
-            ? `${meta.name} · ${meta.runs} shift${meta.runs === 1 ? '' : 's'} · endings ${endings}/3${best ? ` · best ${formatDuration(best, 'short')}` : ''}${meta.bestEndless > 0 ? ` · endless ${fmtInt(meta.bestEndless)}` : ''}`
+            ? `${meta.name} · ${meta.runs} shift${meta.runs === 1 ? '' : 's'} · endings ${endings}/3${best ? ` · best ${formatDuration(best, 'short')}` : ''}`
             : 'A 30-minute incremental horror shift · keyboard or touch · autosaves'}
         </div>
+        <div className="qz-press" aria-hidden="true">
+          PRESS ENTER TO CLOCK IN
+        </div>
+      </div>
+
+      <div className="qz-hudline" aria-hidden="true">
+        <span>
+          SIEVE <b>v4.1</b>
+        </span>
+        <span>
+          node <b>{live ? 'online' : 'local'}</b>
+        </span>
+        <span>
+          queue <b>100,000</b>
+        </span>
       </div>
 
       <div className="qz-title__showcase" aria-hidden="true">

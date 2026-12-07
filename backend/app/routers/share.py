@@ -5,7 +5,7 @@ import html
 import re
 
 import orjson
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 
 from ..config import get_settings
@@ -45,7 +45,7 @@ async def share_png(sid: str) -> Response:
 
 
 @page_router.get("/s/{sid}", response_class=HTMLResponse)
-async def share_page(sid: str) -> HTMLResponse:
+async def share_page(sid: str, request: Request) -> HTMLResponse:
     report = await _report(sid)
     s = get_settings()
     site = s.site_url.rstrip("/")
@@ -58,7 +58,8 @@ async def share_page(sid: str) -> HTMLResponse:
     else:
         desc = "The queue won this time. Can you clear it?"
     title = f"{html.escape(str(report.get('name', 'night_mod')))}'s QUEUE ZERO shift"
-    img = f"{site}/api/v1/share/{sid}.png"
+    # The card is served by this API, which may live on a different origin than the static site.
+    img = f"{str(request.base_url).rstrip('/')}/api/v1/share/{sid}.png"
     body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>{title}</title>
 <meta name="description" content="{html.escape(desc)}">

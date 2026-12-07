@@ -5,7 +5,7 @@ import * as api from '../net/api';
 import { backToTitle, report, startRun } from '../session';
 import { useMeta, useUi } from '../store/store';
 import { MurmurMark } from '../ui/Bits';
-import { toast } from '../ui/Overlays';
+import { toast } from '../ui/actions';
 import { fmtInt } from '../ui/format';
 import { track } from '../net/telemetry';
 

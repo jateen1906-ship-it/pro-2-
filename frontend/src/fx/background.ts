@@ -101,7 +101,7 @@ export class Background {
   corruption = 0;
   flash = 0;
   freeze = 0;
-  dim = 0.62;
+  dim = 0.85;
   motion = 1;
   supported = false;
 

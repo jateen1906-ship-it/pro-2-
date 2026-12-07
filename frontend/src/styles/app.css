@@ -85,12 +85,12 @@ button:disabled {
 }
 
 .qz-bg-fallback {
-  background-image: image-set(url('/bg/office-night-1280.avif') type('image/avif'), url('/bg/office-night-1280.webp') type('image/webp'));
+  background-image: var(--qz-bg-night);
   filter: brightness(0.42) saturate(0.9);
 }
 
 [data-theme='breakdown'] .qz-bg-fallback {
-  background-image: image-set(url('/bg/office-breach-1280.avif') type('image/avif'), url('/bg/office-breach-1280.webp') type('image/webp'));
+  background-image: var(--qz-bg-breach);
 }
 
 .qz-shade {

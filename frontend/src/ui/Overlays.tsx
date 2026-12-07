@@ -108,10 +108,6 @@ export function Toast() {
   ) : null;
 }
 
-export function toast(msg: string): void {
-  store.setUi({ toast: msg });
-}
-
 export function Fps() {
   const settings = useSettings();
   const [v, setV] = useState(60);

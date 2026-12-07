@@ -137,12 +137,3 @@ const UpgradeRow = memo(function UpgradeRow({ row, hotkey }: { row: Row; hotkey:
     </button>
   );
 });
-
-export function buyByIndex(index: number): void {
-  const g = game();
-  if (!g) return;
-  const tab = store.ui.upgradeTab;
-  const visible = UPGRADE_ORDER[tab].filter((id) => upgradeStatus(id, g.s) !== 'hidden');
-  const id = visible[index];
-  if (id) g.buy(id);
-}

@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => {
         },
         workbox: {
           // Only the latin subsets of the variable fonts are precached; other subsets load on demand.
-          globPatterns: ['**/*.{js,css,html,svg,webp,avif}', 'icons/*.png', 'assets/*-latin-wght-normal-*.woff2'],
+          globPatterns: ['**/*.{js,css,html,svg,webp,avif}', 'icons/*.png', 'assets/*-latin-wght-normal-*.woff2', 'assets/chakra-petch-latin-*-normal-*.woff2'],
           globIgnores: ['**/og-*', 'bg/*-1920.*'],
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/s\//, /^\/metrics/],

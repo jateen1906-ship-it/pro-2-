@@ -4,8 +4,7 @@ import { tabUnlocked } from '../game/upgrades';
 import type { UpgradeTab } from '../game/types';
 import { updateSettings } from '../session';
 import { game, store } from '../store/store';
-import { decide } from './Review';
-import { buyByIndex } from './UpgradePanel';
+import { buyByIndex, decide } from './actions';
 
 const TABS: UpgradeTab[] = ['throughput', 'detection', 'systems'];
 
