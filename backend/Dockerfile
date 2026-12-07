@@ -11,7 +11,7 @@ COPY alembic.ini docker-entrypoint.sh ./
 RUN chmod +x docker-entrypoint.sh
 
 FROM python:3.13-slim
-RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core redis-server && rm -rf /var/lib/apt/lists/* \
  && useradd --system --uid 10001 qz
 WORKDIR /app
 COPY --from=build /app /app

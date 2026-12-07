@@ -49,6 +49,8 @@ class Settings(BaseSettings):
 
     # Single-service hosts (no separate worker process): drain the event stream inside the API.
     embedded_worker: bool = False
+    # Cap on each Redis Streams fallback topic (approximate MAXLEN).
+    fallback_maxlen: int = 200_000
 
     @field_validator("database_url")
     @classmethod

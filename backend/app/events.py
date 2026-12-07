@@ -22,7 +22,6 @@ log = structlog.get_logger()
 TOPIC_RUNS = "qz.runs"
 TOPIC_TELEMETRY = "qz.telemetry"
 TOPICS = (TOPIC_RUNS, TOPIC_TELEMETRY)
-FALLBACK_MAXLEN = 200_000
 
 
 def fallback_stream(topic: str) -> str:
@@ -104,7 +103,7 @@ class EventBus:
                 self.breaker.failure()
                 log.warning("events.kafka_send_failed", topic=topic, error=str(exc))
         await get_redis().xadd(
-            fallback_stream(topic), {"v": payload.decode()}, maxlen=FALLBACK_MAXLEN, approximate=True
+            fallback_stream(topic), {"v": payload.decode()}, maxlen=get_settings().fallback_maxlen, approximate=True
         )
         EVENTS_PUBLISHED.labels(topic=topic, transport="redis").inc()
         return "redis"
