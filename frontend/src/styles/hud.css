@@ -657,6 +657,24 @@
   .qz-hudline {
     display: none;
   }
+
+  /* Phones: the title stacks taller than the viewport, so scroll it and keep the ticker in flow. */
+  .qz-title {
+    overflow-y: auto;
+    align-content: start;
+    padding-top: max(24px, env(safe-area-inset-top));
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+    row-gap: 1.25rem;
+  }
+
+  .qz-title__live {
+    position: static;
+    flex-wrap: wrap;
+  }
+
+  .qz-press {
+    display: none;
+  }
 }
 
 @media (max-height: 700px) and (min-width: 821px) {
