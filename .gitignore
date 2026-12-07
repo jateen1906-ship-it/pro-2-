@@ -40,3 +40,6 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 dist-portal/
+
+# Packaged uploads for game portals (npm run build:portal, then zip)
+release/

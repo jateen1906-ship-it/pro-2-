@@ -125,6 +125,7 @@ async def test_share_card_and_page(client, redis):
     assert png.status_code == 200 and png.content[:8] == b"\x89PNG\r\n\x1a\n"
     page = await client.get(f"/s/{out['share_id']}")
     assert "og:image" in page.text and out["share_id"] in page.text
+    assert "vs=night_mod" in page.text and "t=1800" in page.text and "m=story" in page.text
     assert (await client.get("/s/nope!!")).status_code == 404
 
 
@@ -165,6 +166,15 @@ def test_anticheat_flags():
         ReportIn(**report(decisions=100_000, mistakes=5000)), mode="story", issued_at=int(now - 2000), now=now
     )
     assert "input_rate" in bot.flags
+    # Quick Shift has its own (shorter) floor.
+    quick = anticheat.check(
+        ReportIn(**report(mode="quick", seconds=600.0, splits=[200.0])), mode="quick", issued_at=int(now - 700), now=now
+    )
+    assert quick.accepted, quick.flags
+    too_quick = anticheat.check(
+        ReportIn(**report(mode="quick", seconds=120.0, splits=[60.0])), mode="quick", issued_at=int(now - 200), now=now
+    )
+    assert "too_fast" in too_quick.flags
 
 
 async def test_worker_persists_fallback_events(client, redis):
@@ -190,7 +200,14 @@ async def test_worker_persists_fallback_events(client, redis):
         assert sum(x.count for x in tel) == 1
 
 
-@pytest.mark.parametrize("board", ["story", "daily-12", "endless", "../etc"])
+@pytest.mark.parametrize("board", ["story", "daily-12", "endless", "quick", "../etc"])
 async def test_leaderboard_board_names(client, board):
     res = await client.get(f"/api/v1/leaderboard/{board}")
     assert res.status_code in (200, 404)
+
+
+async def test_quick_mode_ticket(client, redis):
+    t = await start(client, mode="quick")
+    assert t["daily"] is None and t["seed"] > 0
+    res = await client.get("/api/v1/leaderboard/quick")
+    assert res.status_code == 200

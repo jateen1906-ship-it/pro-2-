@@ -66,11 +66,21 @@ async function request<T>(path: string, init: RequestInit & { timeout?: number }
   }
 }
 
-export function startRun(mode: Mode, playerId: string, name: string): Promise<RunTicket> {
+/**
+ * Free-tier hosts sleep when idle. The title screen pings the API as soon as it renders so the
+ * server is warm by the time the player picks a mode.
+ */
+export function wake(): void {
+  if (!API_BASE) return;
+  const origin = /^https?:\/\//.test(API_BASE) ? new URL(API_BASE).origin : '';
+  void fetch(`${origin}/healthz`, { mode: 'no-cors', cache: 'no-store' }).catch(() => undefined);
+}
+
+export function startRun(mode: Mode, playerId: string, name: string, timeout = 2500): Promise<RunTicket> {
   return request<RunTicket>('/runs', {
     method: 'POST',
     body: JSON.stringify({ mode, player_id: playerId, name, client_version: __APP_VERSION__ }),
-    timeout: 2500,
+    timeout,
   });
 }
 

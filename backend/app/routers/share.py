@@ -3,6 +3,7 @@
 import asyncio
 import html
 import re
+from urllib.parse import urlencode
 
 import orjson
 from fastapi import APIRouter, HTTPException, Request
@@ -60,6 +61,15 @@ async def share_page(sid: str, request: Request) -> HTMLResponse:
     title = f"{html.escape(str(report.get('name', 'night_mod')))}'s QUEUE ZERO shift"
     # The card is served by this API, which may live on a different origin than the static site.
     img = f"{str(request.base_url).rstrip('/')}/api/v1/share/{sid}.png"
+    # Landing on the game with the challenge pre-filled: "night_mod cleared Daily #341 in 31:40. Beat it."
+    challenge = {"ref": "share", "vs": str(report.get("name", "night_mod"))[:24], "m": str(report.get("mode", "story"))}
+    if report.get("daily"):
+        challenge["d"] = str(report["daily"])
+    if report.get("result") == "cleared":
+        challenge["t"] = str(round(float(report.get("seconds", 0))))
+    elif report.get("result") == "endless":
+        challenge["c"] = str(int(report.get("cleared", 0)))
+    target = html.escape(f"{site}/?{urlencode(challenge)}", quote=True)
     body = f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>{title}</title>
 <meta name="description" content="{html.escape(desc)}">
@@ -67,7 +77,7 @@ async def share_page(sid: str, request: Request) -> HTMLResponse:
 <meta property="og:description" content="{html.escape(desc)}"><meta property="og:image" content="{img}">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<meta http-equiv="refresh" content="0; url={site}/?ref=share">
+<meta http-equiv="refresh" content="0; url={target}">
 <style>body{{background:#07090d;color:#e8ecf5;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0}}</style>
-</head><body><a href="{site}/?ref=share" style="color:#5cf2b5">Play QUEUE ZERO →</a></body></html>"""
+</head><body><a href="{target}" style="color:#5cf2b5">Play QUEUE ZERO →</a></body></html>"""
     return HTMLResponse(body, headers={"Cache-Control": "public, max-age=3600"})

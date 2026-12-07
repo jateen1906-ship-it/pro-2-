@@ -1,9 +1,10 @@
 /** Wordle-style Shift Report: shareable, spoiler-free, with leaderboard placement. */
 import { useEffect, useMemo, useState } from 'react';
-import { formatDuration, shareText, type BlockColor, type ShiftReport as Report } from '../game/report';
+import { formatDuration, modeName, shareText, type BlockColor, type ShiftReport as Report } from '../game/report';
+import { challengeUrl, judge, liveStreak } from '../game/challenge';
 import * as api from '../net/api';
 import { backToTitle, report, startRun } from '../session';
-import { useMeta, useUi } from '../store/store';
+import { store, useMeta, useUi } from '../store/store';
 import { MurmurMark } from '../ui/Bits';
 import { toast } from '../ui/actions';
 import { fmtInt } from '../ui/format';
@@ -62,7 +63,7 @@ async function downloadCard(r: Report, name: string): Promise<void> {
   ctx.fillText('QUEUE ZERO · SHIFT REPORT', 72, 92);
   ctx.fillStyle = '#8d97af';
   ctx.font = '500 22px "JetBrains Mono Variable", monospace';
-  const mode = r.mode === 'daily' && r.daily !== null ? `daily shift #${r.daily}` : r.mode === 'story' ? 'night shift' : r.mode;
+  const mode = modeName(r.mode, r.daily);
   ctx.fillText(`${mode} · ${name}`, 72, 128);
 
   const h = headline(r);
@@ -110,9 +111,21 @@ export function ShiftReport() {
   const r = report();
   const meta = useMeta();
   const rank = useUi((u) => u.rank);
+  const challenge = useUi((u) => u.challenge);
   const [board, setBoard] = useState<api.Leaderboard | null>(null);
-  const url = rank?.shareId ? api.sharePageUrl(rank.shareId) : api.SITE_URL;
-  const text = useMemo(() => (r ? shareText(r, url) : ''), [r, url]);
+  const name = meta?.name ?? 'night_mod';
+  const streak = r?.mode === 'daily' && r.daily !== null ? liveStreak(meta?.streak, r.daily) : 0;
+  // The API share page carries a rich preview card and redirects to the same challenge link.
+  const url = r ? (rank?.shareId ? api.sharePageUrl(rank.shareId) : challengeUrl(api.SITE_URL, r, name)) : api.SITE_URL;
+  const text = useMemo(() => (r ? shareText(r, url, streak) : ''), [r, url, streak]);
+  const verdict = r && challenge ? judge(challenge, r) : null;
+
+  useEffect(() => {
+    if (verdict?.won) {
+      track('challenge_won', { mode: r?.mode ?? null });
+      store.setUi({ challenge: null });
+    }
+  }, [verdict?.won, r?.mode]);
 
   useEffect(() => {
     if (!r || !meta || !api.API_BASE) return;
@@ -139,7 +152,7 @@ export function ShiftReport() {
     );
   }
   const h = headline(r);
-  const mode = r.mode === 'daily' && r.daily !== null ? `Daily shift #${r.daily}` : r.mode === 'story' ? 'Night shift' : r.mode === 'speedrun' ? 'Speedrun' : 'Endless';
+  const mode = modeName(r.mode, r.daily).replace(/^./, (c) => c.toUpperCase());
 
   return (
     <div className="qz-report">
@@ -150,7 +163,7 @@ export function ShiftReport() {
               <MurmurMark size={18} /> Shift report
             </span>
             <span>
-              {mode} · {meta?.name ?? 'night_mod'}
+              {mode} · {name}
             </span>
           </div>
           <div className={`qz-report__headline tone-${h.tone}`}>
@@ -190,6 +203,24 @@ export function ShiftReport() {
             </div>
             <div className="qz-report__legend">🟩 clean · 🟪 mimics caught · 🟥 mimics escaped · 🟧 integrity critical</div>
           </div>
+          {verdict && challenge && (
+            <div className={`qz-report__versus ${verdict.won ? 'is-won' : 'is-lost'}`}>
+              <b>VS {challenge.name}</b>
+              <span>
+                {verdict.won
+                  ? `You beat ${challenge.name} by ${verdict.unit === 'posts' ? `${fmtInt(verdict.margin)} posts` : formatDuration(verdict.margin, 'short')}. Send it back.`
+                  : verdict.margin > 0
+                    ? `${challenge.name} still leads by ${verdict.unit === 'posts' ? `${fmtInt(verdict.margin)} posts` : formatDuration(verdict.margin, 'short')}.`
+                    : `${challenge.name} is still ahead. The queue is waiting.`}
+              </span>
+            </div>
+          )}
+          {streak > 0 && (
+            <div className="qz-report__streak">
+              <b>🔥 {streak}-day streak</b>
+              <span>Daily #{(r.daily ?? 0) + 1} unlocks at 00:00 UTC. Don&rsquo;t break it.</span>
+            </div>
+          )}
           <div className="qz-report__rank">
             {rank && rank.rank > 0 ? (
               <>
@@ -210,12 +241,12 @@ export function ShiftReport() {
                 track('share', { kind: 'copy' });
               }}
             >
-              Copy result
+              {verdict?.won ? 'Copy & send it back' : 'Copy result'}
             </button>
             <button
               className="qz-btn qz-btn--sm"
               onClick={() => {
-                void downloadCard(r, meta?.name ?? 'night_mod');
+                void downloadCard(r, name);
                 track('share', { kind: 'card' });
               }}
             >
@@ -238,8 +269,8 @@ export function ShiftReport() {
             >
               Share link
             </button>
-            <button className="qz-btn qz-btn--sm tone-info" onClick={() => void startRun(r.mode === 'daily' ? 'story' : r.mode)}>
-              Play again
+            <button className="qz-btn qz-btn--sm tone-info" onClick={() => void startRun(r.mode === 'daily' ? 'quick' : r.mode)}>
+              {r.mode === 'daily' ? 'Quick shift' : 'Play again'}
             </button>
             <button className="qz-btn qz-btn--ghost qz-btn--sm" onClick={backToTitle}>
               Title

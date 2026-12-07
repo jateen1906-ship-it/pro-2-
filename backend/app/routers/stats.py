@@ -45,7 +45,7 @@ async def get_leaderboard(
     limit: int = Query(10, ge=1, le=100),
     player: str | None = Query(None, max_length=64),
 ) -> Leaderboard:
-    if not (board in {"story", "speedrun", "endless"} or (board.startswith("daily-") and board[6:].isdigit())):
+    if not (board in {"story", "speedrun", "endless", "quick"} or (board.startswith("daily-") and board[6:].isdigit())):
         board = "story"
     response.headers["Cache-Control"] = "private, max-age=5" if player else "public, max-age=5"
     return await leaderboard.top(board, limit, player)
@@ -106,14 +106,14 @@ class LiveHub:
                 log.warning("live.stats_failed", error=str(exc))
                 continue
             payload = self.last.model_dump_json()
-            dead = []
-            for ws in list(self.clients):
-                try:
-                    await asyncio.wait_for(ws.send_text(payload), timeout=1)
-                except Exception:
-                    dead.append(ws)
-            for ws in dead:
-                self.clients.discard(ws)
+            clients = list(self.clients)
+            # Concurrent fan-out: one slow socket must not delay everyone else's frame.
+            results = await asyncio.gather(
+                *(asyncio.wait_for(ws.send_text(payload), timeout=1) for ws in clients), return_exceptions=True
+            )
+            for ws, result in zip(clients, results, strict=True):
+                if isinstance(result, BaseException):
+                    self.clients.discard(ws)
             WS_CLIENTS.set(len(self.clients))
 
 
@@ -123,6 +123,10 @@ hub = LiveHub()
 @router.websocket("/live")
 async def live_socket(ws: WebSocket) -> None:
     await ws.accept()
+    if len(hub.clients) >= get_settings().live_max_clients:
+        # Shed load: the client falls back to cached REST polling (1013 = try again later).
+        await ws.close(code=1013)
+        return
     hub.clients.add(ws)
     WS_CLIENTS.set(len(hub.clients))
     try:

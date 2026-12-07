@@ -4,6 +4,7 @@
  */
 import { Game } from './game/engine';
 import { buildReport, type ShiftReport } from './game/report';
+import { nextStreak, parseChallenge } from './game/challenge';
 import { hashString, randomSeed } from './game/rng';
 import { clearRun, loadMeta, loadRun, loadSettings, saveMeta, saveRun, saveSettings, type Settings } from './game/save';
 import type { EndingId, GameEvent, Mode } from './game/types';
@@ -31,8 +32,18 @@ export function bootstrap(): void {
   initTelemetry(meta.playerId);
   track('session_start', { portal: __PORTAL__, version: __APP_VERSION__, mobile: matchMedia('(pointer: coarse)').matches });
   const saved = loadRun();
-  store.setUi({ screen: 'title', hasSave: saved !== null && saved.phase !== 'ended' });
+  const challenge = readChallenge();
+  store.setUi({ screen: 'title', hasSave: saved !== null && saved.phase !== 'ended', challenge });
+  if (challenge) track('challenge_open', { mode: challenge.mode });
   setSaver(saveNow);
+}
+
+/** Picks a challenge out of the landing URL, then tidies the address bar. */
+function readChallenge() {
+  if (typeof location === 'undefined') return null;
+  const challenge = parseChallenge(location.search);
+  if (location.search && !__PORTAL__) history.replaceState(null, '', location.pathname + location.hash);
+  return challenge;
 }
 
 export function applySettings(s: Settings): void {
@@ -105,7 +116,9 @@ async function ticket(mode: Mode): Promise<api.RunTicket | null> {
   const meta = store.meta;
   if (!meta) return null;
   try {
-    return await api.startRun(mode, meta.playerId, meta.name);
+    // The shared Daily board is worth a short wait while a sleeping free-tier server wakes up.
+    const cold = store.ui.live === null && mode === 'daily';
+    return await api.startRun(mode, meta.playerId, meta.name, cold ? 7000 : 2500);
   } catch {
     return null;
   }
@@ -211,6 +224,7 @@ async function finishRun(): Promise<void> {
     if (prev === undefined || r.seconds < prev) next.best[r.mode] = r.seconds;
   }
   if (r.mode === 'endless') next.bestEndless = Math.max(next.bestEndless, r.cleared);
+  if (r.mode === 'daily' && r.daily !== null) next.streak = nextStreak(meta.streak, r.daily);
   saveMeta(next);
   store.setMeta(next);
   track('run_end', { mode: r.mode, result: r.result, seconds: Math.round(r.seconds), caught: r.caught, escaped: r.escaped, ending: r.ending });

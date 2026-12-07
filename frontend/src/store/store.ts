@@ -8,6 +8,7 @@
  */
 import { useSyncExternalStoreWithSelector } from 'use-sync-external-store/with-selector';
 import { Game } from '../game/engine';
+import type { Challenge } from '../game/challenge';
 import type { Derived, GameState } from '../game/types';
 import { DEFAULT_SETTINGS, type Meta, type Settings } from '../game/save';
 
@@ -24,6 +25,8 @@ export interface UiState {
   live: { moderated: number; online: number } | null;
   rank: { rank: number; total: number; percentile: number; shareId: string | null } | null;
   hasSave: boolean;
+  /** A friend's result from a share link, until the player beats it or dismisses it. */
+  challenge: Challenge | null;
 }
 
 type Listener = () => void;
@@ -43,6 +46,7 @@ class Store {
     live: null,
     rank: null,
     hasSave: false,
+    challenge: null,
   };
   private version = 0;
   private listeners = new Set<Listener>();

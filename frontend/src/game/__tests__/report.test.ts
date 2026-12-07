@@ -25,8 +25,8 @@ describe('shift report', () => {
       blocks: ['clean', 'clean', 'caught', 'clean', 'escaped', 'clean', 'caught', 'clean', 'clean', 'breach'],
       restores: 0, bestStreak: 80, overtime: false, splits: [], keys: 3, marks: 0,
     };
-    const text = shareText(report, 'https://queuezero.gg/');
-    expect(text).toBe('QUEUE ZERO · daily shift #341\n34:12 · 41/44 mimics · 97.2%\n🟩🟩🟪🟩🟥🟩🟪🟩🟩🟧\nending 2/3 · queuezero.gg');
+    const text = shareText(report, 'https://queuezero.gg/?vs=night_mod', 4);
+    expect(text).toBe('QUEUE ZERO · daily shift #341 · 🔥4\n34:12 · 41/44 mimics · 97.2%\n🟩🟩🟪🟩🟥🟩🟪🟩🟩🟧\nending 2/3\nbeat my time → https://queuezero.gg/?vs=night_mod');
     expect(text).not.toContain('pull the plug');
   });
 

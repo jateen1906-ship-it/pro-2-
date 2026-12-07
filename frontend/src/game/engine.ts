@@ -8,6 +8,7 @@ import {
   ACT3_AT,
   BOSS_AT,
   CLOCK_SCALE,
+  paceOf,
   COMBO_WINDOW,
   ESCAPE_FOCUS,
   ESCAPE_SIGNAL,
@@ -254,7 +255,7 @@ export class Game {
     const slow = s.freeze.active > 0 ? FREEZE_SLOW : 1;
     const u = s.upgrades;
     s.t += dt;
-    s.clock += dt * CLOCK_SCALE;
+    s.clock += dt * CLOCK_SCALE * paceOf(s.mode);
     s.focusAge += dt;
 
     if (!s.overtime && s.clock >= SHIFT_END && s.mode !== 'endless') {

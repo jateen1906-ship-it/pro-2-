@@ -65,4 +65,22 @@ describe('economy simulation', () => {
     const r = runBot(PROFILES.expert, { seed: 8, mode: 'speedrun' });
     expect(r.finished).toBe(true);
   });
+
+  it('Quick Shift tells the whole story in about ten minutes', () => {
+    const quick = SEEDS.map((seed) => runBot(PROFILES.competent, { seed, mode: 'quick' }));
+    const quickCasual = SEEDS.map((seed) => runBot(PROFILES.casual, { seed, mode: 'quick' }));
+    const quickGreedy = SEEDS.map((seed) => runBot(PROFILES.greedy, { seed, mode: 'quick' }));
+    for (const r of [...quick, ...quickCasual]) {
+      expect(r.finished).toBe(true);
+      expect(r.minutes).toBeGreaterThanOrEqual(5);
+      expect(r.minutes).toBeLessThanOrEqual(12);
+      for (const m of r.actMinutes) expect(m).toBeGreaterThanOrEqual(0.5);
+    }
+    // Same story, same choices: the root-key and gate paths both survive the faster pace.
+    expect(quick.every((r) => r.ending === 2)).toBe(true);
+    expect(quickGreedy.every((r) => r.ending === 3)).toBe(true);
+    // Still faster than the server's anti-cheat floor would ever reject (4 minutes).
+    for (const r of quickGreedy) expect(r.minutes).toBeGreaterThan(4.2);
+    expect(avg(quickGreedy, (r) => r.escaped)).toBeGreaterThan(avg(quick, (r) => r.escaped) * 2);
+  });
 });

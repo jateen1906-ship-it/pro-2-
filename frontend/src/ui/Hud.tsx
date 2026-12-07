@@ -2,6 +2,7 @@
 import { memo, useEffect, useRef } from 'react';
 import { COMBO_WINDOW, TOTAL_POSTS } from '../game/balance';
 import { ACT_LABEL } from './labels';
+import { modeName } from '../game/report';
 import { onFrame } from '../store/loop';
 import { shallowEqual, store, useGame, useSettings } from '../store/store';
 import { updateSettings } from '../session';
@@ -13,7 +14,7 @@ export function TopBar({ onPause }: { onPause: () => void }) {
   const v = useGame((s, d) => ({ clock: Math.floor(s.clock / 60), overtime: s.overtime, tier: d.tier, act: s.act, mode: s.mode, daily: s.run.daily, proj: d.projectedClock === null ? null : Math.floor(d.projectedClock / 60) }), shallowEqual);
   const status = v.tier >= 3 ? { label: 'CRITICAL', tone: 'delete' } : v.tier >= 1 || v.act >= 2 ? { label: 'DEGRADED', tone: 'warning' } : { label: 'ONLINE', tone: 'approve' };
   const muted = settings.master === 0;
-  const modeLabel = v.mode === 'daily' && v.daily !== null ? `daily shift #${v.daily}` : v.mode === 'story' ? 'night shift' : v.mode;
+  const modeLabel = modeName(v.mode, v.daily);
   return (
     <header className="qz-topbar qz-panel" data-glitch>
       <div className="qz-topbar__brand">

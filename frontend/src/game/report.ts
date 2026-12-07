@@ -98,22 +98,20 @@ export function blockEmoji(blocks: BlockColor[]): string {
   return blocks.map((b) => EMOJI[b]).join('');
 }
 
+export function modeName(mode: Mode, daily: number | null): string {
+  if (mode === 'daily' && daily !== null) return `daily shift #${daily}`;
+  return { story: 'night shift', daily: 'daily shift', speedrun: 'speedrun', endless: 'endless', quick: 'quick shift' }[mode];
+}
+
 /** Spoiler-free, Wordle-style result for comments and Discord. */
-export function shareText(r: ShiftReport, url: string): string {
-  const title =
-    r.mode === 'daily' && r.daily !== null
-      ? `QUEUE ZERO · daily shift #${r.daily}`
-      : r.mode === 'speedrun'
-        ? 'QUEUE ZERO · speedrun'
-        : r.mode === 'endless'
-          ? 'QUEUE ZERO · endless'
-          : 'QUEUE ZERO · night shift';
+export function shareText(r: ShiftReport, url: string, streak = 0): string {
+  const title = `QUEUE ZERO · ${modeName(r.mode, r.daily)}${r.mode === 'daily' && streak > 1 ? ` · 🔥${streak}` : ''}`;
   const pct = `${(r.accuracy * 100).toFixed(1)}%`;
   let line: string;
   if (r.result === 'endless') line = `${r.cleared.toLocaleString('en-US')} cleared · ${formatDuration(r.seconds, 'short')} · ${r.caught}/${r.mimics} mimics`;
   else if (r.result === 'breach') line = `BREACH at ${r.remaining.toLocaleString('en-US')} · ${r.caught}/${r.mimics} mimics · ${pct}`;
   else line = `${formatDuration(r.seconds, 'short')} · ${r.caught}/${r.mimics} mimics · ${pct}`;
   const tail = r.ending ? `ending ${r.ending}/3` : r.result === 'breach' ? 'system lost' : 'still on shift';
-  const host = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
-  return `${title}\n${line}\n${blockEmoji(r.blocks)}\n${tail} · ${host}`;
+  const challenge = r.result === 'breach' ? ' ·' : r.result === 'endless' ? '\nbeat my count →' : '\nbeat my time →';
+  return `${title}\n${line}\n${blockEmoji(r.blocks)}\n${tail}${challenge} ${url}`;
 }

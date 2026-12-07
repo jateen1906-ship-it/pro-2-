@@ -41,10 +41,14 @@ class Settings(BaseSettings):
 
     # Anti-cheat
     min_clear_seconds: float = 12 * 60
+    # Quick Shift runs the same story at 3x pace.
+    min_quick_clear_seconds: float = 4 * 60
     max_decisions_per_second: float = 9.5
     clock_slack_seconds: float = 45
 
     live_broadcast_interval: float = 2.0
+    # Per-instance WebSocket cap; beyond it clients poll the cached REST endpoint instead.
+    live_max_clients: int = 3000
     moderated_base: int = 4_182_331_009
 
     # Single-service hosts (no separate worker process): drain the event stream inside the API.

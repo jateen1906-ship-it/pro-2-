@@ -43,8 +43,14 @@ export function connectLive(onStats: Handler): () => void {
         /* ignore malformed frames */
       }
     };
-    ws.onclose = () => {
+    ws.onclose = (event) => {
       if (closed) return;
+      if (event.code === 1013) {
+        // Server is shedding WebSocket load: stay on cached REST polling, no reconnect storm.
+        ws = null;
+        if (!pollTimer) pollTimer = setTimeout(poll, 20_000);
+        return;
+      }
       attempt++;
       const delay = Math.min(30_000, 1000 * 2 ** attempt) * (0.5 + Math.random() * 0.5);
       retryTimer = setTimeout(open, delay);

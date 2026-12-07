@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Mode, Post } from '../game/types';
 import { formatDuration } from '../game/report';
+import { liveStreak, type Challenge } from '../game/challenge';
 import * as api from '../net/api';
 import { connectLive } from '../net/live';
 import { continueRun, startRun } from '../session';
@@ -35,10 +36,14 @@ export function Title() {
   const meta = useMeta();
   const hasSave = useUi((u) => u.hasSave);
   const live = useUi((u) => u.live);
+  const challenge = useUi((u) => u.challenge);
   const [busy, setBusy] = useState<Mode | null>(null);
   const daily = api.dailyNumber();
 
-  useEffect(() => connectLive((stats) => store.setUi({ live: stats })), []);
+  useEffect(() => {
+    api.wake();
+    return connectLive((stats) => store.setUi({ live: stats }));
+  }, []);
 
   const go = (mode: Mode) => {
     if (busy) return;
@@ -60,6 +65,8 @@ export function Title() {
   });
 
   const endings = meta?.endings.length ?? 0;
+  const streak = liveStreak(meta?.streak, daily);
+  const playedToday = meta?.streak.lastDaily === daily;
   const best = meta?.best.story;
 
   return (
@@ -76,6 +83,7 @@ export function Title() {
         <p className="qz-title__pitch">
           You are the <strong>last human moderator</strong> on a dying social network. <strong>100,000 flagged posts</strong> before 6 AM. Some of them weren&rsquo;t posted by people.
         </p>
+        {challenge && <ChallengeBanner challenge={challenge} today={daily} busy={busy !== null} onAccept={go} />}
         <div className="qz-title__actions">
           {hasSave ? (
             <>
@@ -96,10 +104,19 @@ export function Title() {
           </button>
         </div>
         <div className="qz-modes" role="group" aria-label="Game modes">
+          <button className="qz-mode tone-approve" disabled={busy !== null} onClick={() => go('quick')}>
+            <b>
+              Quick shift <i className="qz-mode__tag">10 min</i>
+            </b>
+            <span>The whole night at triple speed. Every act, every ending.</span>
+            <small>{busy === 'quick' ? 'connecting…' : meta?.best.quick ? `best ${formatDuration(meta.best.quick, 'short')}` : 'new? start here'}</small>
+          </button>
           <button className="qz-mode tone-info" disabled={busy !== null} onClick={() => go('daily')}>
-            <b>Daily #{daily}</b>
-            <span>Same queue for everyone today. One shot at the board.</span>
-            <small>{busy === 'daily' ? 'connecting…' : 'resets 00:00 UTC'}</small>
+            <b>
+              Daily #{daily} {streak > 0 && <i className="qz-mode__tag is-hot">🔥 {streak}</i>}
+            </b>
+            <span>Same queue for everyone today. Keep your streak alive.</span>
+            <small>{busy === 'daily' ? 'connecting…' : playedToday ? 'done today · beat your time' : streak > 0 ? `${streak}-day streak · play to keep it` : 'resets 00:00 UTC'}</small>
           </button>
           <button className="qz-mode tone-warning" disabled={busy !== null} onClick={() => go('speedrun')}>
             <b>Speedrun</b>
@@ -115,7 +132,7 @@ export function Title() {
         <div className="qz-title__meta">
           {meta && meta.runs > 0
             ? `${meta.name} · ${meta.runs} shift${meta.runs === 1 ? '' : 's'} · endings ${endings}/3${best ? ` · best ${formatDuration(best, 'short')}` : ''}`
-            : 'A 30-minute incremental horror shift · keyboard or touch · autosaves'}
+            : 'Full shift ~30 min · quick shift ~10 min · keyboard or touch · autosaves'}
         </div>
         <div className="qz-press" aria-hidden="true">
           PRESS ENTER TO CLOCK IN
@@ -167,6 +184,29 @@ export function Title() {
         )}
       </div>
       <div className="qz-title__fineprint">All posts, users and companies are fictional · v{__APP_VERSION__}</div>
+    </div>
+  );
+}
+
+function ChallengeBanner({ challenge, today, busy, onAccept }: { challenge: Challenge; today: number; busy: boolean; onAccept: (mode: Mode) => void }) {
+  const stale = challenge.mode === 'daily' && challenge.daily !== null && challenge.daily !== today;
+  const where =
+    challenge.mode === 'daily' ? `Daily #${challenge.daily ?? today}` : challenge.mode === 'quick' ? 'a Quick shift' : challenge.mode === 'story' ? 'the night shift' : challenge.mode === 'speedrun' ? 'this week’s speedrun' : 'Endless';
+  const feat = challenge.cleared !== null && challenge.mode === 'endless' ? `held ${fmtInt(challenge.cleared)} posts in ${where}` : `cleared ${where} in ${formatDuration(challenge.seconds ?? 0, 'short')}`;
+  return (
+    <div className="qz-challenge" role="status">
+      <span className="qz-challenge__icon" aria-hidden="true">
+        VS
+      </span>
+      <span className="qz-challenge__text">
+        <b>{challenge.name}</b> {feat}. {stale ? 'That queue is gone — try today’s.' : 'Can you beat it?'}
+      </span>
+      <button className="qz-btn qz-btn--solid qz-btn--sm" disabled={busy} onClick={() => onAccept(challenge.mode)}>
+        Accept
+      </button>
+      <button className="qz-icon-btn" aria-label="Dismiss challenge" onClick={() => store.setUi({ challenge: null })}>
+        ×
+      </button>
     </div>
   );
 }

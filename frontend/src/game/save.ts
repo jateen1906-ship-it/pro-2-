@@ -2,6 +2,7 @@
  * Versioned persistence. localStorage can be unavailable (Safari private mode, sandboxed portal
  * iframes, storage quota), so everything falls back to an in-memory store and never throws.
  */
+import type { Streak } from './challenge';
 import type { EndingId, GameState, Mode } from './types';
 
 export const KEYS = {
@@ -43,6 +44,7 @@ export interface Meta {
   best: Partial<Record<Mode, number>>;
   bestEndless: number;
   tutorialDone: boolean;
+  streak: Streak;
 }
 
 export interface KeyValueStore {
@@ -138,6 +140,10 @@ export function loadMeta(): Meta {
     best: stored.best && typeof stored.best === 'object' ? stored.best : {},
     bestEndless: typeof stored.bestEndless === 'number' ? stored.bestEndless : 0,
     tutorialDone: stored.tutorialDone === true,
+    streak:
+      stored.streak && typeof stored.streak.count === 'number' && typeof stored.streak.lastDaily === 'number'
+        ? { count: stored.streak.count, lastDaily: stored.streak.lastDaily }
+        : { count: 0, lastDaily: 0 },
   };
   if (!stored.playerId) saveMeta(meta);
   return meta;

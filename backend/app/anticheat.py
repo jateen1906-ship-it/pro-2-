@@ -34,7 +34,8 @@ def check(report: ReportIn, *, mode: str, issued_at: int, now: float) -> Verdict
     # Simulated time can never exceed real time (paused tabs only make wall time larger).
     if report.seconds > wall + s.clock_slack_seconds:
         v.flags.append("clock_mismatch")
-    if report.result == "cleared" and report.seconds < s.min_clear_seconds:
+    min_clear = s.min_quick_clear_seconds if mode == "quick" else s.min_clear_seconds
+    if report.result == "cleared" and report.seconds < min_clear:
         v.flags.append("too_fast")
     if report.seconds > 0 and report.decisions / report.seconds > s.max_decisions_per_second:
         v.flags.append("input_rate")

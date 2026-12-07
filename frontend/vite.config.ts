@@ -1,6 +1,6 @@
 /// <reference types="vitest/config" />
 import { readFileSync } from 'node:fs';
-import { defineConfig, type PluginOption } from 'vite';
+import { defineConfig, loadEnv, type Plugin, type PluginOption } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -12,16 +12,63 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
  *  - "portal": relative asset paths and no service worker, so the dist/ folder can be zipped and uploaded
  *    to itch.io / CrazyGames / Poki / Game Jolt (they serve games from sub-paths inside iframes).
  */
+/**
+ * Search + link-preview metadata. Crawlers need absolute URLs, which only exist once the public site
+ * URL is known (VITE_SITE_URL at build time); robots.txt and sitemap.xml are generated to match.
+ */
+function seo(site: string | undefined): Plugin {
+  const root = site?.replace(/\/$/, '');
+  return {
+    name: 'qz-seo',
+    transformIndexHtml(html) {
+      if (!root) return html;
+      const ld = {
+        '@context': 'https://schema.org',
+        '@type': 'VideoGame',
+        name: 'QUEUE ZERO',
+        url: `${root}/`,
+        image: `${root}/og-default.jpg`,
+        description: 'Incremental horror browser game: the last human moderator clears 100,000 flagged posts before 6 AM while mimics slip into the queue.',
+        genre: ['Incremental', 'Horror', 'Puzzle'],
+        gamePlatform: ['Web browser', 'Desktop', 'Mobile'],
+        applicationCategory: 'Game',
+        operatingSystem: 'Any',
+        isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      };
+      return html
+        .replace('content="/og-default.jpg"', `content="${root}/og-default.jpg"`)
+        .replace(
+          '</head>',
+          `    <link rel="canonical" href="${root}/" />
+    <meta property="og:url" content="${root}/" />
+    <meta name="twitter:image" content="${root}/og-default.jpg" />
+    <script type="application/ld+json">${JSON.stringify(ld)}</script>
+  </head>`,
+        );
+    },
+    generateBundle() {
+      const robots = ['User-agent: *', 'Allow: /', 'Disallow: /api/', ...(root ? [`Sitemap: ${root}/sitemap.xml`] : [])].join('\n');
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `${robots}\n` });
+      if (root) {
+        const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${root}/</loc><changefreq>daily</changefreq><priority>1.0</priority></url></urlset>\n`;
+        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemap });
+      }
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const portal = mode === 'portal';
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
 
-  const plugins: PluginOption[] = [react()];
+  const plugins: PluginOption[] = [react(), seo(portal ? undefined : env.VITE_SITE_URL)];
   if (!portal) {
     plugins.push(
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: null,
-        includeAssets: ['favicon.svg', 'robots.txt', 'icons/apple-touch-icon.png'],
+        includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
         manifest: {
           id: '/',
           name: 'QUEUE ZERO',

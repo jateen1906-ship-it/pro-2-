@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-Mode = Literal["story", "daily", "speedrun", "endless"]
+Mode = Literal["story", "daily", "speedrun", "endless", "quick"]
 Result = Literal["cleared", "breach", "endless"]
 BlockColor = Literal["clean", "caught", "escaped", "breach", "empty"]
 

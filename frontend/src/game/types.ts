@@ -5,7 +5,7 @@
  * autosaved to localStorage, checkpointed at every act, and replayed deterministically from a seed.
  */
 
-export type Mode = 'story' | 'daily' | 'speedrun' | 'endless';
+export type Mode = 'story' | 'daily' | 'speedrun' | 'endless' | 'quick';
 
 /** 1 = Normal Operations, 2 = Anomalies, 3 = System Breakdown, 4 = Purge Protocol (boss). */
 export type Act = 1 | 2 | 3 | 4;

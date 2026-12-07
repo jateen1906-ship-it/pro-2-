@@ -13,6 +13,8 @@ import {
   NODE_THROUGHPUT,
   PAY_AUTO,
   PAY_DECISION,
+  QUICK_MIMIC_BOOST,
+  paceOf,
   STREAM_MIMIC_RATE,
   TOTAL_POSTS,
 } from './balance';
@@ -85,6 +87,7 @@ export function streamMimicRate(s: GameState, autoRate: number): number {
   let rate = base * pressure * endlessPressure(s);
   if (s.upgrades.warden >= 4) rate *= 1.4;
   if (s.upgrades.warden5) rate *= 1.3;
+  if (s.mode === 'quick') rate *= QUICK_MIMIC_BOOST;
   return rate;
 }
 
@@ -129,10 +132,12 @@ export function computeDerived(s: GameState): Derived {
   if (s.act === 3) clearRate = Math.min(autoRate * 0.5, ACT3_RATE_CAP);
   // Purge Protocol: posts only clear through healthy clusters, and only while the firewall holds.
   if (s.boss) clearRate = s.boss.down ? 0 : Math.min(autoRate * BOSS_RATE_FACTOR, NODE_THROUGHPUT * healthy);
+  const pace = paceOf(s.mode);
+  clearRate *= pace;
   if (s.freeze.active > 0) clearRate *= FREEZE_SLOW;
   if (s.phase !== 'playing') clearRate = 0;
 
-  const hazard = HAZARD[s.act];
+  const hazard = HAZARD[s.act] * pace;
   const { detection, capacity } = detectionFor(s, autoRate);
   const corruption = corruptionOf(s);
 
@@ -141,13 +146,13 @@ export function computeDerived(s: GameState): Derived {
     const hist = s.stats.rateHist;
     const window = hist.slice(-30);
     const avg = window.length >= 5 ? window.reduce((a, b) => a + b, 0) / window.length : s.stats.rate;
-    if (avg > 0.5) projectedClock = s.clock + (s.remaining / avg) * CLOCK_SCALE;
+    if (avg > 0.5) projectedClock = s.clock + (s.remaining / avg) * CLOCK_SCALE * pace;
   }
 
   return {
     lanes,
     interns: u.interns,
-    batch: 1 + Math.floor((MACRO_EXTRA[u.macros] ?? 32) * (s.act >= 3 ? 0.5 : 1)),
+    batch: Math.round((1 + Math.floor((MACRO_EXTRA[u.macros] ?? 32) * (s.act >= 3 ? 0.5 : 1))) * pace),
     comboMult,
     autoRate,
     clearRate,

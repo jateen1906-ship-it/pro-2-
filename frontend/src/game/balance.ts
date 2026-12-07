@@ -14,6 +14,14 @@ export const SHIFT_END = 6 * 3600;
 
 export const SIM_DT = 1 / 60;
 
+/**
+ * Quick Shift: the full story at triple pace (throughput, pay and the shift clock all scale), for a
+ * ~10-minute session. Mimics arrive a little more often per second so the night stays tense.
+ */
+export const QUICK_PACE = 3;
+export const QUICK_MIMIC_BOOST = 1.6;
+export const paceOf = (mode: string): number => (mode === 'quick' ? QUICK_PACE : 1);
+
 // ── Manual moderation ────────────────────────────────────────────────────────
 export const COMBO_WINDOW = 8;
 export const COMBO_CAP = 8;
