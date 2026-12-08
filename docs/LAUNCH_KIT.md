@@ -32,6 +32,8 @@ Caveat: Render's free Postgres expires after 30 days. Upgrade it (about $6/month
 
 ## Step 2: Upload to game portals (free; millions of daily players)
 
+For itch.io, every field, the description, the images and a launch devlog are ready in **[ITCH_PAGE.md](ITCH_PAGE.md)**.
+
 The upload file is already built: **`release/queue-zero-portal.zip`** (about 1.3 MB). It works fully offline inside the portals' iframes and has no server dependency. To rebuild it: `cd frontend && npm run build:portal`, then zip the contents of `dist-portal/`.
 
 | Portal | Where to submit | Notes |

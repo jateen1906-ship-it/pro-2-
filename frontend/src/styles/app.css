@@ -2133,7 +2133,9 @@ button:disabled {
   }
 }
 
-@media (max-width: 1280px) {
+/* Stack the counter above the tiles only when they truly don't fit side by side: at 1280x720
+   (the itch.io / portal embed size) stacking pushed the verdict buttons below the fold. */
+@media (max-width: 1000px) {
   .qz-header {
     flex-direction: column;
     align-items: stretch;
@@ -2143,7 +2145,9 @@ button:disabled {
   .qz-tiles {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
+}
 
+@media (max-width: 1280px) {
   .qz-topbar__brand span {
     display: none;
   }

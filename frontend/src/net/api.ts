@@ -12,7 +12,13 @@ export const API_BASE: string | null = (() => {
   return __PORTAL__ ? null : DEFAULT_BASE;
 })();
 
-export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undefined) ?? (typeof location !== 'undefined' ? location.origin : 'https://queuezero.gg');
+/** The public website. Portal builds run on the portal's own CDN (e.g. *.itch.zone), so their
+ *  share and challenge links must point here instead of at location.origin. */
+export const PUBLIC_SITE = 'https://queue-zero-bcxq.onrender.com';
+
+export const SITE_URL: string =
+  (import.meta.env.VITE_SITE_URL as string | undefined) ??
+  (__PORTAL__ ? PUBLIC_SITE : typeof location !== 'undefined' ? location.origin : PUBLIC_SITE);
 
 export interface RunTicket {
   run_id: string;

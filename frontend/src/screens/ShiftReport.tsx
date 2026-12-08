@@ -9,6 +9,7 @@ import { MurmurMark } from '../ui/Bits';
 import { toast } from '../ui/actions';
 import { fmtInt } from '../ui/format';
 import { track } from '../net/telemetry';
+import { itchPage } from '../net/portal';
 
 const BLOCK_HEX: Record<BlockColor, string> = { clean: '#5cf2b5', caught: '#a78bfa', escaped: '#ff5470', breach: '#ffb547', empty: '#1c2333' };
 
@@ -146,6 +147,7 @@ export function ShiftReport() {
   const url = r ? (rank?.shareId ? api.sharePageUrl(rank.shareId) : challengeUrl(api.SITE_URL, r, name)) : api.SITE_URL;
   const text = useMemo(() => (r ? shareText(r, url, streak) : ''), [r, url, streak]);
   const verdict = r && challenge ? judge(challenge, r) : null;
+  const itch = useMemo(() => itchPage(), []);
 
   useEffect(() => {
     if (verdict?.won) {
@@ -260,6 +262,21 @@ export function ShiftReport() {
               <span>{rankLine(r)}</span>
             )}
           </div>
+          {__PORTAL__ && (
+            <div className="qz-report__portal">
+              {itch && (
+                <a className="qz-btn qz-btn--solid qz-btn--sm" href={itch} target="_blank" rel="noopener noreferrer">
+                  ★ Rate &amp; comment on itch.io
+                </a>
+              )}
+              <span>
+                Daily Shift, global leaderboards and friend challenges:{' '}
+                <a href={api.SITE_URL} target="_blank" rel="noopener noreferrer">
+                  play on the website
+                </a>
+              </span>
+            </div>
+          )}
           <div className="qz-report__actions">
             <button
               className="qz-btn qz-btn--solid qz-btn--sm"
