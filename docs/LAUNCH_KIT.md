@@ -4,6 +4,8 @@ This is the step-by-step plan for getting players, in order. The code-side work 
 
 Live game: https://queue-zero-bcxq.onrender.com
 
+On itch.io (published): https://jateen1906-ship-it.itch.io/queue-zero
+
 ---
 
 ## Step 0: Make the leaderboards permanent (do this first, ~5 minutes)
@@ -34,7 +36,7 @@ Caveat: Render's free Postgres expires after 30 days. Upgrade it (about $6/month
 
 For itch.io, every field, the description, the images and a launch devlog are ready in **[ITCH_PAGE.md](ITCH_PAGE.md)**.
 
-The upload file is already built: **`release/queue-zero-portal.zip`** (about 1.3 MB). It works fully offline inside the portals' iframes and has no server dependency. To rebuild it: `cd frontend && npm run build:portal`, then zip the contents of `dist-portal/`.
+The upload file is already built: **`release/queue-zero-portal.zip`** (about 1.3 MB). It works fully offline inside the portals' iframes and has no server dependency. To rebuild it: `cd frontend && npm run build:portal`, then from the repo root `python scripts/zip_portal.py`. Don't use Windows' built-in "Compress" or `Compress-Archive`: they write backslash paths and the game loads as a black screen on portals.
 
 | Portal | Where to submit | Notes |
 |---|---|---|

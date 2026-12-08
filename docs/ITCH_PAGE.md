@@ -1,5 +1,7 @@
 # QUEUE ZERO on itch.io: copy-and-paste kit
 
+**Published:** https://jateen1906-ship-it.itch.io/queue-zero (dark theme, banner, cover, 4 screenshots, launch devlog). This file is the record of what was entered, for future edits.
+
 Everything for the itch.io page, in the order the form asks for it. The broader plan (Reddit, creators, short videos, other portals) is in [LAUNCH_KIT.md](LAUNCH_KIT.md).
 
 ## Files to upload
