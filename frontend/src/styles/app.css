@@ -890,6 +890,20 @@ button:disabled {
   text-overflow: ellipsis;
 }
 
+/* Phones: the report chip gets its own row so the name never breaks mid-word.
+   The handle is never truncated: it can carry a tell ("wrong-name"). */
+@media (max-width: 520px) {
+  .qz-post__head {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.55rem;
+  }
+
+  .qz-post__head > .qz-chip {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
 .qz-post__body {
   margin: 0 0 1rem;
   font-size: 1.25rem;
@@ -1693,7 +1707,14 @@ button:disabled {
   letter-spacing: 0.06em;
 }
 
+.qz-report__top span:last-child {
+  min-width: 0;
+  text-align: right;
+}
+
 .qz-report__top span:first-child {
+  flex: none;
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
