@@ -1,5 +1,5 @@
 /** Wordle-style Shift Report: shareable, spoiler-free, with leaderboard placement. */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDuration, modeName, shareText, type BlockColor, type ShiftReport as Report } from '../game/report';
 import { challengeUrl, judge, liveStreak } from '../game/challenge';
 import * as api from '../net/api';
@@ -12,10 +12,37 @@ import { track } from '../net/telemetry';
 
 const BLOCK_HEX: Record<BlockColor, string> = { clean: '#5cf2b5', caught: '#a78bfa', escaped: '#ff5470', breach: '#ffb547', empty: '#1c2333' };
 
-function headline(r: Report): { title: string; value: string; tone: string } {
-  if (r.result === 'endless') return { title: 'Endless shift', value: fmtInt(r.cleared), tone: 'info' };
-  if (r.result === 'breach') return { title: 'System lost at', value: fmtInt(r.remaining), tone: 'delete' };
-  return { title: 'Shift cleared', value: formatDuration(r.seconds), tone: 'approve' };
+function headline(r: Report): { title: string; value: string; tone: string; target: number; format: (n: number) => string } {
+  if (r.result === 'endless') return { title: 'Endless shift', value: fmtInt(r.cleared), tone: 'info', target: r.cleared, format: fmtInt };
+  if (r.result === 'breach') return { title: 'System lost at', value: fmtInt(r.remaining), tone: 'delete', target: r.remaining, format: fmtInt };
+  return { title: 'Shift cleared', value: formatDuration(r.seconds), tone: 'approve', target: r.seconds, format: (n) => formatDuration(n) };
+}
+
+/** Counts the headline up from zero (ease-out, ~0.9 s); instant when motion is reduced. */
+function CountUp({ target, format }: { target: number; format: (n: number) => string }) {
+  const ref = useRef<HTMLElement>(null);
+  // The formatter is recreated on every render; only a new target should restart the count.
+  const fmt = useRef(format);
+  fmt.current = format;
+  useEffect(() => {
+    const format = fmt.current;
+    const el = ref.current;
+    if (!el) return;
+    const reduced = document.documentElement.dataset.reduceMotion === 'true' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      el.textContent = format(target);
+      return;
+    }
+    const start = performance.now();
+    const duration = 900;
+    let frame = requestAnimationFrame(function tick(now) {
+      const t = Math.min(1, (now - start) / duration);
+      el.textContent = format(target * (1 - Math.pow(1 - t, 3)));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return <b ref={ref}>{format(target)}</b>;
 }
 
 function rankLine(r: Report): string {
@@ -168,7 +195,7 @@ export function ShiftReport() {
           </div>
           <div className={`qz-report__headline tone-${h.tone}`}>
             <h1>{h.title}</h1>
-            <b>{h.value}</b>
+            <CountUp target={h.target} format={h.format} />
           </div>
           <div className="qz-report__grid">
             <div className="qz-tile">

@@ -40,6 +40,8 @@ export function Title() {
   const [busy, setBusy] = useState<Mode | null>(null);
   const daily = api.dailyNumber();
 
+  useParallax();
+
   useEffect(() => {
     api.wake();
     return connectLive((stats) => store.setUi({ live: stats }));
@@ -183,6 +185,7 @@ export function Title() {
           <span>The queue is live. It does not sleep.</span>
         )}
       </div>
+      <Ticker />
       <div className="qz-title__fineprint">All posts, users and companies are fictional · v{__APP_VERSION__}</div>
     </div>
   );
@@ -207,6 +210,62 @@ function ChallengeBanner({ challenge, today, busy, onAccept }: { challenge: Chal
       <button className="qz-icon-btn" aria-label="Dismiss challenge" onClick={() => store.setUi({ challenge: null })}>
         ×
       </button>
+    </div>
+  );
+}
+
+/** Cursor parallax for the title background and showcase (CSS vars, one rAF per frame at most). */
+function useParallax(): void {
+  useEffect(() => {
+    const root = document.documentElement;
+    const still = () => store.settings.reduceMotion || matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(pointer: coarse)').matches;
+    let frame = 0;
+    let x = 0;
+    let y = 0;
+    const apply = () => {
+      frame = 0;
+      root.style.setProperty('--qz-px', x.toFixed(3));
+      root.style.setProperty('--qz-py', y.toFixed(3));
+    };
+    const onMove = (e: PointerEvent) => {
+      if (still()) return;
+      x = (e.clientX / innerWidth) * 2 - 1;
+      y = (e.clientY / innerHeight) * 2 - 1;
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      if (frame) cancelAnimationFrame(frame);
+      root.style.removeProperty('--qz-px');
+      root.style.removeProperty('--qz-py');
+    };
+  }, []);
+}
+
+const TICKER: ReadonlyArray<[string, string, string]> = [
+  ['MIMIC', '“let us out” ×311', 'quarantine'],
+  ['AUTO-BLOCK', '“free crypto for you” ×28', 'delete'],
+  ['INTERN #4', 'approved “a single sock on the bus”', 'approve'],
+  ['QUARANTINE', 'caught “user_4471”', 'quarantine'],
+  ['SYSTEM', 'scanner v1 online', 'warning'],
+  ['FALSE +', 'quarantined a human · @grandma.knits', 'warning'],
+  ['MIMIC', 'joined tomorrow · ∞ comments', 'quarantine'],
+  ['APPROVED', '“my cat learned the door”', 'approve'],
+];
+
+/** Fake moderation log scrolling along the bottom of the title screen (decorative). */
+function Ticker() {
+  const items = TICKER.map(([tag, msg, tone], i) => (
+    <span key={i} className={`tone-${tone}`}>
+      <b>{tag}</b>
+      {msg}
+    </span>
+  ));
+  return (
+    <div className="qz-ticker" aria-hidden="true">
+      <div className="qz-ticker__track">{items}</div>
+      <div className="qz-ticker__track">{items}</div>
     </div>
   );
 }

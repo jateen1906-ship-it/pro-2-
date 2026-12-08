@@ -55,6 +55,11 @@ export function App() {
     });
   }, []);
 
+  // Screen-scoped motion (title parallax, wipe) keys off this attribute.
+  useEffect(() => {
+    document.documentElement.dataset.screen = screen;
+  }, [screen]);
+
   return (
     <>
       <canvas className="qz-bg" ref={bgRef} aria-hidden="true" />
@@ -70,6 +75,7 @@ export function App() {
       </div>
       <canvas className="qz-fx" ref={fxRef} aria-hidden="true" />
       <div className="qz-crt" aria-hidden="true" />
+      <div className="qz-wipe" key={screen} aria-hidden="true" />
       <SettingsModal />
       <Toast />
       <Fps />
