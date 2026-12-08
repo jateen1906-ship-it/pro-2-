@@ -1,4 +1,4 @@
-"""Zip the portal build for itch.io / CrazyGames / Game Jolt.
+r"""Zip the portal build for itch.io / CrazyGames / Game Jolt.
 
 Windows PowerShell's Compress-Archive writes entries like `assets\index.js` with backslashes; portals
 cannot resolve those, so the game loads a black screen. This writes forward-slash paths.
