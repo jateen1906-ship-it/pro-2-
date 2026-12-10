@@ -10,6 +10,7 @@ import { GameScreen } from './screens/Game';
 import { Title } from './screens/Title';
 import { SettingsModal } from './screens/Settings';
 import { Fps, Toast } from './ui/Overlays';
+import { ItchNudge } from './ui/ItchNudge';
 
 // End-of-run screens are split out of the critical path.
 const Ending = lazy(() => import('./screens/Ending').then((m) => ({ default: m.Ending })));
@@ -78,6 +79,7 @@ export function App() {
       <div className="qz-wipe" key={screen} aria-hidden="true" />
       <SettingsModal />
       <Toast />
+      <ItchNudge />
       <Fps />
     </>
   );
