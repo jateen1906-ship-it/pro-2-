@@ -70,6 +70,23 @@ function realTime(offsetSec = 0, withSeconds = false): string {
   return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...(withSeconds ? { second: '2-digit' } : {}) });
 }
 
+/** What the Regulars remember about the player between shifts (set by the session). */
+export interface PlayerMemory {
+  playerName: string;
+  shiftNo: string;
+  daysAway: string;
+  lifetimeCaught: string;
+  lastOut: string;
+  endingsLeft: string;
+  dossierCount: string;
+}
+
+let memory: PlayerMemory = { playerName: 'night_mod', shiftNo: '1st', daysAway: 'a long time', lifetimeCaught: '0', lastOut: 'midnight', endingsLeft: 'three', dossierCount: 'none' };
+
+export function setPlayerMemory(patch: Partial<PlayerMemory>): void {
+  memory = { ...memory, ...patch };
+}
+
 /** Resolve the mimics' "knows you" tokens against the real player. */
 export function resolveTokens(text: string, streak: number): string {
   if (!text.includes('{')) return text;
@@ -88,6 +105,14 @@ export function resolveTokens(text: string, streak: number): string {
       case 'weekday': return WEEKDAYS[new Date().getDay()] ?? 'today';
       case 'device': return device();
       case 'streak': return String(streak);
+      case 'playerName':
+      case 'shiftNo':
+      case 'daysAway':
+      case 'lifetimeCaught':
+      case 'lastOut':
+      case 'endingsLeft':
+      case 'dossierCount':
+        return memory[key];
       default: return match;
     }
   });

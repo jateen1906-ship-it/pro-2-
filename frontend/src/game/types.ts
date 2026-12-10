@@ -90,6 +90,8 @@ export interface Post {
   /** Scanner read-out shown in the Priority Review header (0..1), only when a scanner is installed. */
   hint: number;
   story: StoryKey | null;
+  /** Stable id of the mimic template, for the Dossier collection (mimics only). */
+  specimen?: string;
 }
 
 export type StoryKey = 'e1' | 'e2' | 'e3';
@@ -264,7 +266,7 @@ export type GameEvent =
   | { type: 'purchase'; id: UpgradeId }
   | { type: 'denied' }
   | { type: 'signal'; id: number }
-  | { type: 'caught'; source: 'focus' | 'signal' | 'trap' }
+  | { type: 'caught'; source: 'focus' | 'signal' | 'trap'; specimen?: string; tells?: Tell[] }
   | { type: 'escaped'; source: 'focus' | 'signal' | 'unseen' | 'story' }
   | { type: 'story'; key: StoryKey; verdict: Verdict }
   | { type: 'act'; act: Act }

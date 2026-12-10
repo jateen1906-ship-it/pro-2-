@@ -3,7 +3,9 @@
  * iframes, storage quota), so everything falls back to an in-memory store and never throws.
  */
 import type { Streak } from './challenge';
-import type { EndingId, GameState, Mode } from './types';
+import { SPECIMEN_IDS } from './content';
+import type { DayProgress } from './progress';
+import type { EndingId, GameState, Mode, Tell } from './types';
 
 export const KEYS = {
   run: 'qz.run.v1',
@@ -45,6 +47,20 @@ export interface Meta {
   bestEndless: number;
   tutorialDone: boolean;
   streak: Streak;
+  // v2.0 "The Long Night" (all optional in storage, defaulted on load)
+  /** Clearance XP. */
+  xp: number;
+  /** Specimen ids filed in the Mimic Dossier. */
+  dossier: string[];
+  /** Tells the player has caught at least once (the field guide). */
+  tells: Tell[];
+  lifetimeCaught: number;
+  /** Last visit (ms since epoch), for the welcome-back memo and the Regulars. */
+  lastSeen: number;
+  /** Real-world time the last shift ended, e.g. "2:14 AM". */
+  lastOut: string;
+  directives: DayProgress | null;
+  skin: string;
 }
 
 export interface KeyValueStore {
@@ -130,6 +146,16 @@ function uuid(): string {
   });
 }
 
+const TELLS: ReadonlySet<Tell> = new Set<Tell>(['future-time', 'joined-future', 'impossible-stats', 'eyes', 'shifting-text', 'knows-you', 'repetition', 'mirror', 'wrong-name']);
+
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+
+function isDay(v: unknown): v is DayProgress {
+  if (!v || typeof v !== 'object') return false;
+  const d = v as Partial<DayProgress>;
+  return typeof d.day === 'number' && Array.isArray(d.progress) && d.progress.length === 3 && d.progress.every((x) => typeof x === 'number') && Array.isArray(d.done) && d.done.length === 3 && typeof d.bonus === 'boolean';
+}
+
 export function loadMeta(): Meta {
   const stored = read<Partial<Meta>>(KEYS.meta) ?? {};
   const meta: Meta = {
@@ -144,6 +170,14 @@ export function loadMeta(): Meta {
       stored.streak && typeof stored.streak.count === 'number' && typeof stored.streak.lastDaily === 'number'
         ? { count: stored.streak.count, lastDaily: stored.streak.lastDaily }
         : { count: 0, lastDaily: 0 },
+    xp: num(stored.xp),
+    dossier: Array.isArray(stored.dossier) ? [...new Set(stored.dossier.filter((id): id is string => typeof id === 'string' && SPECIMEN_IDS.has(id)))] : [],
+    tells: Array.isArray(stored.tells) ? stored.tells.filter((t): t is Tell => typeof t === 'string' && TELLS.has(t as Tell)) : [],
+    lifetimeCaught: num(stored.lifetimeCaught),
+    lastSeen: num(stored.lastSeen),
+    lastOut: typeof stored.lastOut === 'string' ? stored.lastOut.slice(0, 12) : '',
+    directives: isDay(stored.directives) ? stored.directives : null,
+    skin: typeof stored.skin === 'string' ? stored.skin : 'night',
   };
   if (!stored.playerId) saveMeta(meta);
   return meta;

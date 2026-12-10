@@ -27,6 +27,21 @@ export interface UiState {
   hasSave: boolean;
   /** A friend's result from a share link, until the player beats it or dismisses it. */
   challenge: Challenge | null;
+  dossierOpen: boolean;
+  /** Days since the last visit, when the player comes back after at least a day. */
+  welcome: number | null;
+  /** What the last shift earned (XP, directives, specimens), for the shift report. */
+  progress: ShiftProgress | null;
+}
+
+export interface ShiftProgress {
+  xp: number;
+  levelBefore: number;
+  levelAfter: number;
+  directives: string[];
+  bonus: boolean;
+  specimens: string[];
+  skins: string[];
 }
 
 type Listener = () => void;
@@ -47,6 +62,9 @@ class Store {
     rank: null,
     hasSave: false,
     challenge: null,
+    dossierOpen: false,
+    welcome: null,
+    progress: null,
   };
   private version = 0;
   private listeners = new Set<Listener>();

@@ -3,7 +3,7 @@ import { formatClock, generatePost, generateStoryPost } from '../content';
 import { Rng } from '../rng';
 import type { PostKind } from '../types';
 
-const LIVE_TOKENS = new Set(['localTime', 'elapsed', 'windowW', 'cursorX', 'cursorY', 'weekday', 'device', 'streak', 'realTimePlus3']);
+const LIVE_TOKENS = new Set(['localTime', 'elapsed', 'windowW', 'cursorX', 'cursorY', 'weekday', 'device', 'streak', 'realTimePlus3', 'playerName', 'shiftNo', 'daysAway', 'lifetimeCaught', 'lastOut', 'endingsLeft', 'dossierCount']);
 
 function ctx(id: number, difficulty: number) {
   return { id, clock: 2 * 3600 + 14 * 60, difficulty, scanner: 2, lastVerdict: 'delete' as const };

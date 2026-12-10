@@ -5,6 +5,7 @@ import { challengeUrl, judge, liveStreak } from '../game/challenge';
 import * as api from '../net/api';
 import { backToTitle, report, startRun } from '../session';
 import { store, useMeta, useUi } from '../store/store';
+import { clearance } from '../game/progress';
 import { MurmurMark } from '../ui/Bits';
 import { toast } from '../ui/actions';
 import { fmtInt } from '../ui/format';
@@ -262,6 +263,7 @@ export function ShiftReport() {
               <span>{rankLine(r)}</span>
             )}
           </div>
+          <ProgressBlock />
           {__PORTAL__ && (
             <div className="qz-report__portal">
               {itch && (
@@ -347,6 +349,36 @@ export function ShiftReport() {
           <pre>{text}</pre>
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** v2.0: what this shift earned towards Clearance, directives and the Dossier. */
+function ProgressBlock() {
+  const p = useUi((u) => u.progress);
+  if (!p) return null;
+  const up = p.levelAfter > p.levelBefore;
+  return (
+    <div className={`qz-report__progress${up ? ' is-up' : ''}`}>
+      <div className="qz-report__xp">
+        <b>+{fmtInt(p.xp)} XP</b>
+        <span>{up ? `Clearance ${p.levelAfter} · ${clearance(store.meta?.xp ?? 0).title}` : `Clearance ${p.levelAfter}`}</span>
+      </div>
+      {p.directives.map((d) => (
+        <div key={d} className="qz-report__line">✓ Directive filed · {d}</div>
+      ))}
+      {p.bonus && <div className="qz-report__line">★ All three directives done today · +100 XP</div>}
+      {p.specimens.length > 0 && (
+        <div className="qz-report__line">
+          ◉ {p.specimens.length} new specimen{p.specimens.length === 1 ? '' : 's'} filed ·{' '}
+          <button className="qz-linkbtn" onClick={() => store.setUi({ dossierOpen: true })}>
+            open the Dossier
+          </button>
+        </div>
+      )}
+      {p.skins.map((s) => (
+        <div key={s} className="qz-report__line">◆ Console skin unlocked · {s}</div>
+      ))}
     </div>
   );
 }

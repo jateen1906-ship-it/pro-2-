@@ -11,6 +11,7 @@ import { Title } from './screens/Title';
 import { SettingsModal } from './screens/Settings';
 import { Fps, Toast } from './ui/Overlays';
 import { ItchNudge } from './ui/ItchNudge';
+import { Dossier } from './ui/LongNight';
 
 // End-of-run screens are split out of the critical path.
 const Ending = lazy(() => import('./screens/Ending').then((m) => ({ default: m.Ending })));
@@ -80,6 +81,7 @@ export function App() {
       <SettingsModal />
       <Toast />
       <ItchNudge />
+      <Dossier />
       <Fps />
     </>
   );

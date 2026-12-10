@@ -671,7 +671,7 @@ export class Game {
         block.caught++;
         pay = d.bounty;
         this.log('QUARANTINE', `caught “${post.handle.slice(1)}” in review`, 'quarantine');
-        this.emit({ type: 'caught', source: 'focus' });
+        this.emit({ type: 'caught', source: 'focus', specimen: post.specimen, tells: post.tells });
       } else {
         batch = d.batch;
         pay = PAY_DECISION * mult * HAZARD[s.act] + (batch - 1) * d.payAuto;
@@ -715,7 +715,7 @@ export class Game {
       this.log('QUARANTINE', `caught “user_4471” · fragment ${s.story.keys}/3`, 'quarantine');
       const n = STORY_NOTES.quarantine(s.story.keys);
       this.note(n.title, n.body, { tone: 'system', ttl: 7 });
-      this.emit({ type: 'caught', source: 'focus' });
+      this.emit({ type: 'caught', source: 'focus', specimen: `story:${key}` });
     } else if (verdict === 'approve') {
       s.story.marks++;
       this.escape('story', ESCAPE_FOCUS, 'user_4471', false);

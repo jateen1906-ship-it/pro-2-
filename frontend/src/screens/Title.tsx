@@ -9,6 +9,7 @@ import { store, useMeta, useUi } from '../store/store';
 import { Kbd, MurmurMark } from '../ui/Bits';
 import { PostCard } from '../ui/PostCard';
 import { fmtInt } from '../ui/format';
+import { LongNightPanel, WelcomeBack } from '../ui/LongNight';
 
 const SHOWCASE: Post = {
   id: 4471,
@@ -55,7 +56,7 @@ export function Title() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (store.ui.settingsOpen) return;
+      if (store.ui.settingsOpen || store.ui.dossierOpen) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         if (store.ui.hasSave) continueRun();
@@ -85,6 +86,7 @@ export function Title() {
         <p className="qz-title__pitch">
           You are the <strong>last human moderator</strong> on a dying social network. <strong>100,000 flagged posts</strong> before 6 AM. Some of them weren&rsquo;t posted by people.
         </p>
+        <WelcomeBack />
         {challenge && <ChallengeBanner challenge={challenge} today={daily} busy={busy !== null} onAccept={go} />}
         <div className="qz-title__actions">
           {hasSave ? (
@@ -131,6 +133,9 @@ export function Title() {
             <small>{meta && meta.bestEndless > 0 ? `best ${fmtInt(meta.bestEndless)}` : 'no record yet'}</small>
           </button>
         </div>
+        <div className="qz-ln-inline">
+          <LongNightPanel />
+        </div>
         <div className="qz-title__meta">
           {meta && meta.runs > 0
             ? `${meta.name} · ${meta.runs} shift${meta.runs === 1 ? '' : 's'} · endings ${endings}/3${best ? ` · best ${formatDuration(best, 'short')}` : ''}`
@@ -173,6 +178,10 @@ export function Title() {
         <div className="qz-title__card">
           <PostCard post={SHOWCASE} streak={0} lens read assist={false} out={null} stamp={null} />
         </div>
+      </div>
+
+      <div className="qz-title__side">
+        <LongNightPanel />
       </div>
 
       <div className="qz-title__live">

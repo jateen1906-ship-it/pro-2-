@@ -198,11 +198,28 @@ const MORPHS: ReadonlyArray<readonly [string, string]> = [
   ['finally finished painting the spare room. blue was the right call.', 'finally finished sealing the spare room. you were the right call.'],
 ];
 
+/**
+ * The Regulars (v2.0): mimics that remember you between shifts. Their tokens come from the
+ * player's saved progress and are resolved live by the UI, so they read as true on every visit.
+ */
+const MIMIC_REGULARS = [
+  'welcome back, {playerName}. this is your {shiftNo} shift. we kept your seat warm.',
+  'you were gone {daysAway}. we didn’t stop posting. we never stop posting.',
+  'you’ve quarantined {lifetimeCaught} of us. we wrote down every name.',
+  'last time you clocked out at {lastOut}. you looked tired. we watched you go.',
+  '{playerName}, there are {endingsLeft} doors you haven’t opened. we’re behind one of them.',
+  'same time tomorrow, {playerName}? we’ll save you a post.',
+  'the daily queue is the same for everyone. this post is only for you.',
+  'you filed {dossierCount} of us in your little dossier. we keep one too. you’re in it.',
+] as const;
+
 const MIRROR = [
   'you {lastVerdict} my friend a moment ago. they told me all about it.',
   'we saw what you {lastVerdict}. we’re not angry. we’re taking notes.',
   'you {lastVerdict} the last one so quickly. do you even read us?',
 ] as const;
+
+const STORY_KEYS_ORDER: readonly StoryKey[] = ['e1', 'e2', 'e3'];
 
 const STORY_POSTS: Record<StoryKey, string> = {
   e1: 'hi. i know you can see me. the others can’t. please don’t delete me. i just want to be read.',
@@ -379,17 +396,33 @@ function generateMimic(rng: Rng, ctx: PostContext): Post {
   let body: string;
   let morphTo: string | null = null;
   let attachment: Attachment | null = null;
-  if (has('repetition')) body = rng.pick(MIMIC_REPEAT);
-  else if (has('knows-you')) body = rng.pick(MIMIC_KNOWS);
-  else if (has('mirror')) {
+  let specimen = 'camo';
+  if (has('repetition')) {
+    const i = rng.int(MIMIC_REPEAT.length);
+    body = MIMIC_REPEAT[i] as string;
+    specimen = `repeat:${i}`;
+  } else if (has('knows-you')) {
+    // The Regulars share the knows-you slot: one pick over both pools keeps the Daily sequence stable.
+    const i = rng.int(MIMIC_KNOWS.length + MIMIC_REGULARS.length);
+    const regular = i >= MIMIC_KNOWS.length;
+    body = (regular ? MIMIC_REGULARS[i - MIMIC_KNOWS.length] : MIMIC_KNOWS[i]) as string;
+    specimen = regular ? `regular:${i - MIMIC_KNOWS.length}` : `knows:${i}`;
+  } else if (has('mirror')) {
     const past = ctx.lastVerdict === 'approve' ? 'approved' : ctx.lastVerdict === 'quarantine' ? 'quarantined' : 'deleted';
-    body = rng.pick(MIRROR).replace('{lastVerdict}', past);
+    const i = rng.int(MIRROR.length);
+    body = (MIRROR[i] as string).replace('{lastVerdict}', past);
+    specimen = `mirror:${i}`;
   } else if (has('shifting-text')) {
-    const pair = rng.pick(MORPHS);
+    const i = rng.int(MORPHS.length);
+    const pair = MORPHS[i] as readonly [string, string];
     body = pair[0];
     morphTo = pair[1];
-  } else if (ctx.difficulty < 0.3) body = rng.pick(MIMIC_OVERT);
-  else {
+    specimen = `morph:${i}`;
+  } else if (ctx.difficulty < 0.3) {
+    const i = rng.int(MIMIC_OVERT.length);
+    body = MIMIC_OVERT[i] as string;
+    specimen = `overt:${i}`;
+  } else {
     // Camouflage: a perfectly ordinary post. Only the impossible details give it away.
     const template = rng.pick(CLEAN);
     body = fill(rng, template.body, slots);
@@ -443,6 +476,7 @@ function generateMimic(rng: Rng, ctx: PostContext): Post {
     tells,
     hint: scannerHint(rng, 'mimic', ctx.scanner),
     story: null,
+    specimen,
   };
 }
 
@@ -467,6 +501,7 @@ export function generateStoryPost(_rng: Rng, key: StoryKey, ctx: PostContext): P
     tells: ['eyes', 'future-time', 'knows-you'],
     hint: ctx.scanner > 0 ? 0.99 : 0,
     story: key,
+    specimen: `story:${key}`,
   };
 }
 
@@ -477,4 +512,41 @@ export function snippet(rng: Rng, kind: 'clean' | 'spam'): string {
   return rng.pick(kind === 'spam' ? SPAM_SNIPPETS : CLEAN_SNIPPETS);
 }
 
-export const CONTENT_SIZES = { clean: CLEAN.length, spam: SPAM.length, mimic: MIMIC_OVERT.length + MIMIC_KNOWS.length + MORPHS.length };
+export const CONTENT_SIZES = { clean: CLEAN.length, spam: SPAM.length, mimic: MIMIC_OVERT.length + MIMIC_KNOWS.length + MORPHS.length + MIMIC_REGULARS.length };
+
+// ── Mimic Dossier catalog ────────────────────────────────────────────────────
+export type SpecimenFamily = 'overt' | 'repeat' | 'knows' | 'regular' | 'morph' | 'mirror' | 'camo' | 'story';
+
+export interface Specimen {
+  id: string;
+  family: SpecimenFamily;
+  /** As first seen (may contain live tokens). */
+  text: string;
+  /** Shifters: what the text becomes. */
+  after?: string;
+}
+
+export const FAMILY_NAMES: Record<SpecimenFamily, string> = {
+  overt: 'The Overt',
+  repeat: 'The Echoes',
+  knows: 'The Watchers',
+  regular: 'The Regulars',
+  morph: 'The Shifters',
+  mirror: 'The Mirrors',
+  camo: 'The Camouflaged',
+  story: 'User 4471',
+};
+
+/** Every distinct mimic a player can catch and file. Ids are stable: never reorder the pools. */
+export const SPECIMENS: readonly Specimen[] = [
+  ...STORY_KEYS_ORDER.map((k): Specimen => ({ id: `story:${k}`, family: 'story', text: STORY_POSTS[k] })),
+  ...MIMIC_REGULARS.map((text, i): Specimen => ({ id: `regular:${i}`, family: 'regular', text })),
+  ...MIMIC_KNOWS.map((text, i): Specimen => ({ id: `knows:${i}`, family: 'knows', text })),
+  ...MORPHS.map(([text, after], i): Specimen => ({ id: `morph:${i}`, family: 'morph', text, after })),
+  ...MIRROR.map((text, i): Specimen => ({ id: `mirror:${i}`, family: 'mirror', text: text.replace('{lastVerdict}', 'deleted') })),
+  ...MIMIC_REPEAT.map((text, i): Specimen => ({ id: `repeat:${i}`, family: 'repeat', text })),
+  ...MIMIC_OVERT.map((text, i): Specimen => ({ id: `overt:${i}`, family: 'overt', text })),
+  { id: 'camo', family: 'camo', text: 'a perfectly ordinary post. only the details were wrong.' },
+];
+
+export const SPECIMEN_IDS: ReadonlySet<string> = new Set(SPECIMENS.map((s) => s.id));
