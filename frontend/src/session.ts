@@ -13,7 +13,8 @@ import { background } from './fx/background';
 import { attachFx } from './fx/bridge';
 import { particles } from './fx/particles';
 import * as api from './net/api';
-import { portalGameplay, portalHappyTime } from './net/portal';
+import { portalGameplay, portalHappyTime, portalLoaded } from './net/portal';
+import { adsEnabled, initAds, showMidgame } from './net/ads';
 import { initTelemetry, track } from './net/telemetry';
 import { setSaver } from './store/loop';
 import { store, type ShiftProgress } from './store/store';
@@ -33,6 +34,8 @@ let runExtras = { signalCatches: 0, trapCatches: 0, tells: [] as Tell[], newSpec
 let announced = new Set<number>();
 /** Days away measured at boot, before lastSeen is refreshed. */
 let awayDays = -1;
+/** Shifts finished this visit: interstitials only ever play between shifts, never before the first. */
+let shiftsThisVisit = 0;
 
 export function bootstrap(): void {
   const settings = loadSettings();
@@ -54,6 +57,7 @@ export function bootstrap(): void {
   if (challenge) track('challenge_open', { mode: challenge.mode });
   if (awayDays >= 1) track('return_visit', { days: awayDays });
   setSaver(saveNow);
+  if (adsEnabled()) void initAds().then(() => portalLoaded());
 }
 
 /** Picks a challenge out of the landing URL, then tidies the address bar. */
@@ -94,6 +98,22 @@ function remember(meta: Meta): void {
     endingsLeft: ['none', 'one', 'two', 'three'][3 - meta.endings.length] ?? 'three',
     dossierCount: meta.dossier.length === 0 ? 'none' : String(meta.dossier.length),
   });
+}
+
+/** Reward for the opt-in ad on the shift report: the shift's XP again (once per shift). */
+export function doubleShiftXp(): void {
+  const meta = store.meta;
+  const p = store.ui.progress;
+  if (!meta || !p || p.doubled) return;
+  const before = clearance(meta.xp).level;
+  const next = { ...meta, xp: meta.xp + p.xp };
+  const after = clearance(next.xp).level;
+  commitMeta(next);
+  store.setUi({
+    progress: { ...p, xp: p.xp * 2, doubled: true, levelAfter: after, skins: [...p.skins, ...skinsBetween(before, after).map((s) => s.name)] },
+    toast: `+${p.xp} bonus XP`,
+  });
+  track('reward_ad', { placement: 'double-xp' });
 }
 
 export function dismissWelcome(): void {
@@ -243,6 +263,7 @@ async function ticket(mode: Mode): Promise<api.RunTicket | null> {
 
 export async function startRun(mode: Mode): Promise<void> {
   audio.unlock();
+  if (shiftsThisVisit > 0) await showMidgame();
   const meta = store.meta ?? loadMeta();
   const daily = mode === 'daily' ? api.dailyNumber() : null;
   const t = await ticket(mode);
@@ -367,6 +388,7 @@ async function finishRun(): Promise<void> {
     skins: skinsBetween(before, after).map((s) => s.name),
   };
   commitMeta(next);
+  shiftsThisVisit++;
   store.setUi({ progress });
   for (const i of settlement.completed) track('directive_done', { id: defs[i]?.id, day: today });
   if (after > before) track('level_up', { level: after });

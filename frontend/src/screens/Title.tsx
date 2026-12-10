@@ -10,6 +10,9 @@ import { Kbd, MurmurMark } from '../ui/Bits';
 import { PostCard } from '../ui/PostCard';
 import { fmtInt } from '../ui/format';
 import { LongNightPanel, WelcomeBack } from '../ui/LongNight';
+import { EXTERNAL_LINKS_ALLOWED } from '../net/ads';
+import { PUBLIC_SITE } from '../net/api';
+import { SupportLink } from './ShiftReport';
 
 const SHOWCASE: Post = {
   id: 4471,
@@ -195,7 +198,19 @@ export function Title() {
         )}
       </div>
       <Ticker />
-      <div className="qz-title__fineprint">All posts, users and companies are fictional · v{__APP_VERSION__}</div>
+      <div className="qz-title__fineprint">
+        All posts, users and companies are fictional · v{__APP_VERSION__}
+        {EXTERNAL_LINKS_ALLOWED && (
+          <>
+            {' · '}
+            <a href={__PORTAL__ ? `${PUBLIC_SITE}/privacy.html` : '/privacy.html'} target="_blank" rel="noopener noreferrer">
+              Privacy
+            </a>
+            {' · '}
+            <SupportLink />
+          </>
+        )}
+      </div>
     </div>
   );
 }

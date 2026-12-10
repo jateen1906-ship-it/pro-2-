@@ -3,14 +3,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatDuration, modeName, shareText, type BlockColor, type ShiftReport as Report } from '../game/report';
 import { challengeUrl, judge, liveStreak } from '../game/challenge';
 import * as api from '../net/api';
-import { backToTitle, report, startRun } from '../session';
+import { backToTitle, doubleShiftXp, report, startRun } from '../session';
 import { store, useMeta, useUi } from '../store/store';
 import { clearance } from '../game/progress';
+import { adsEnabled, EXTERNAL_LINKS_ALLOWED, requestRewarded } from '../net/ads';
 import { MurmurMark } from '../ui/Bits';
 import { toast } from '../ui/actions';
 import { fmtInt } from '../ui/format';
 import { track } from '../net/telemetry';
-import { itchPage } from '../net/portal';
+import { ITCH_PAGE, itchPage } from '../net/portal';
 
 const BLOCK_HEX: Record<BlockColor, string> = { clean: '#5cf2b5', caught: '#a78bfa', escaped: '#ff5470', breach: '#ffb547', empty: '#1c2333' };
 
@@ -264,7 +265,8 @@ export function ShiftReport() {
             )}
           </div>
           <ProgressBlock />
-          {__PORTAL__ && (
+          <SupportLink className="qz-support--report" />
+          {__PORTAL__ && EXTERNAL_LINKS_ALLOWED && (
             <div className="qz-report__portal">
               {itch && (
                 <a className="qz-btn qz-btn--solid qz-btn--sm" href={itch} target="_blank" rel="noopener noreferrer">
@@ -379,6 +381,50 @@ function ProgressBlock() {
       {p.skins.map((s) => (
         <div key={s} className="qz-report__line">◆ Console skin unlocked · {s}</div>
       ))}
+      {!p.doubled && p.xp > 0 && <RewardOffer xp={p.xp} />}
     </div>
+  );
+}
+
+/** Opt-in rewarded ad: only rendered when the ad network actually has an ad ready. */
+function RewardOffer({ xp }: { xp: number }) {
+  const [show, setShow] = useState<(() => Promise<boolean>) | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!adsEnabled()) return;
+    let alive = true;
+    void requestRewarded('double-xp').then((fn) => {
+      if (alive && fn) setShow(() => fn);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      className="qz-btn qz-btn--sm qz-report__reward"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const ok = await show();
+        setBusy(false);
+        setShow(null);
+        if (ok) doubleShiftXp();
+      }}
+    >
+      ▶ Watch a short ad · double this shift&rsquo;s XP (+{fmtInt(xp)})
+    </button>
+  );
+}
+
+/** Donations go through itch.io by default, so every build pays out to one place. */
+export function SupportLink({ className = '' }: { className?: string }) {
+  if (!EXTERNAL_LINKS_ALLOWED) return null;
+  const url = import.meta.env.VITE_SUPPORT_URL ?? `${itchPage() ?? ITCH_PAGE}/purchase`;
+  return (
+    <a className={`qz-support ${className}`} href={url} target="_blank" rel="noopener noreferrer" onClick={() => track('support_click', {})}>
+      ♥ Support the developer
+    </a>
   );
 }

@@ -42,6 +42,8 @@ export interface ShiftProgress {
   bonus: boolean;
   specimens: string[];
   skins: string[];
+  /** The rewarded ad doubled this shift's XP. */
+  doubled?: boolean;
 }
 
 type Listener = () => void;

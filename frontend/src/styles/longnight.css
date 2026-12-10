@@ -531,3 +531,34 @@
     top: 56%;
   }
 }
+
+/* ── Income: rewarded offer and support link ─────────────────────────────── */
+.qz-report__reward {
+  --tone: var(--qz-accent-warning);
+  margin-top: 0.6rem;
+  width: 100%;
+  justify-content: center;
+}
+
+.qz-support {
+  color: var(--qz-accent-delete);
+  text-decoration: none;
+}
+
+.qz-support:hover {
+  text-decoration: underline;
+}
+
+.qz-support--report {
+  display: inline-block;
+  margin-top: 0.7rem;
+  font-size: 0.8125rem;
+}
+
+.qz-title__fineprint a {
+  color: inherit;
+}
+
+.qz-title__fineprint a.qz-support {
+  color: var(--qz-accent-delete);
+}

@@ -40,6 +40,9 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 dist-portal/
+dist-crazygames/
+dist-poki/
+dist-gamedistribution/
 
 # Packaged uploads for game portals (npm run build:portal, then zip)
 release/

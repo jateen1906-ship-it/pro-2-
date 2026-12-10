@@ -58,11 +58,33 @@ function seo(site: string | undefined): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
-  const portal = mode === 'portal';
-  const env = loadEnv(mode, process.cwd(), 'VITE_');
+/** Portal flavours. "portal" is the ad-free build (itch.io); the others bundle one portal's ad SDK. */
+const PORTAL_SDKS = ['crazygames', 'poki', 'gamedistribution'] as const;
 
-  const plugins: PluginOption[] = [react(), seo(portal ? undefined : env.VITE_SITE_URL)];
+/**
+ * ads.txt authorises Google to sell ads on the site. Without it AdSense withholds most demand, so it
+ * is generated from VITE_ADSENSE_CLIENT (ca-pub-…) whenever the web build ships with ads.
+ */
+function adsTxt(client: string | undefined): Plugin {
+  return {
+    name: 'qz-ads-txt',
+    generateBundle() {
+      if (!client) return;
+      const pub = client.replace(/^ca-/, '');
+      this.emitFile({ type: 'asset', fileName: 'ads.txt', source: `google.com, ${pub}, DIRECT, f08c47fec0942fa0
+` });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const sdk = (PORTAL_SDKS as readonly string[]).includes(mode) ? mode : null;
+  const portal = mode === 'portal' || sdk !== null;
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
+  const adsense = !portal && env.VITE_ADSENSE_CLIENT ? env.VITE_ADSENSE_CLIENT : undefined;
+  const ads = sdk ?? (adsense ? 'adsense' : 'none');
+
+  const plugins: PluginOption[] = [react(), seo(portal ? undefined : env.VITE_SITE_URL), adsTxt(adsense)];
   if (!portal) {
     plugins.push(
       VitePWA({
@@ -119,6 +141,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),
       __PORTAL__: JSON.stringify(portal),
+      __ADS__: JSON.stringify(ads),
     },
     build: {
       target: 'es2022',

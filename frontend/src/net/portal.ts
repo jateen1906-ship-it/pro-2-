@@ -1,6 +1,6 @@
 /**
- * Thin adapter for web-game portals. Portals inject their own SDK into the page; we never load
- * third-party scripts ourselves, we only call them when present (Poki: gameplayStart/Stop,
+ * Thin adapter for web-game portals. Gameplay events go to whichever portal SDK is present (the
+ * portal-specific builds load it in net/ads.ts; the itch.io build loads none) (Poki: gameplayStart/Stop,
  * CrazyGames SDK v3: game.gameplayStart/Stop and happytime for big moments).
  */
 interface PokiSdk {
@@ -57,6 +57,9 @@ export function portalHappyTime(): void {
  * (https://<user>.itch.io/) comes through, so the project slug is assumed to be `queue-zero`.
  */
 export const ITCH_SLUG = 'queue-zero';
+
+/** The public itch.io page; its /purchase path is the donation page. */
+export const ITCH_PAGE = 'https://jateen1906-ship-it.itch.io/queue-zero';
 
 /** The itch.io game page for a referrer, or null when the referrer is not an itch.io page. */
 export function itchPageFrom(referrer: string): string | null {
