@@ -11,6 +11,7 @@ import * as api from '../net/api';
 import { dismissWelcome, setSkin } from '../session';
 import { store, useMeta, useUi } from '../store/store';
 import { LiveText } from './Bits';
+import { canShareCards, shareSpecimen } from './shareCard';
 
 function useNow(ms: number): number {
   const [now, setNow] = useState(() => Date.now());
@@ -179,6 +180,18 @@ function DossierBody({ meta }: { meta: Meta }) {
                           <p className="qz-spec__after">
                             → <LiveText text={s.after} streak={0} />
                           </p>
+                        )}
+                        {canShareCards() && (
+                          <button
+                            className="qz-spec__share"
+                            aria-label="Share this specimen"
+                            onClick={async () => {
+                              const res = await shareSpecimen(s.after ?? s.text, FAMILY_NAMES[fam], meta.name);
+                              if (res === 'downloaded') store.setUi({ toast: 'Card saved · caption copied, paste it with the image' });
+                            }}
+                          >
+                            Share ↗
+                          </button>
                         )}
                       </article>
                     ) : (

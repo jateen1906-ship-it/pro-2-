@@ -562,3 +562,19 @@
 .qz-title__fineprint a.qz-support {
   color: var(--qz-accent-delete);
 }
+
+.qz-spec__share {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.45rem;
+  padding: 0.1rem 0.45rem;
+  border: 0;
+  background: color-mix(in srgb, var(--qz-accent-quarantine) 18%, transparent);
+  color: var(--qz-accent-quarantine);
+  font: 600 0.6875rem var(--qz-font-mono);
+  cursor: pointer;
+}
+
+.qz-spec__share:hover {
+  background: color-mix(in srgb, var(--qz-accent-quarantine) 32%, transparent);
+}
